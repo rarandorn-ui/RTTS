@@ -51,8 +51,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -112,6 +114,11 @@ class MainActivity : AppCompatActivity() {
     // Pemilih gambar dan pengenal suara untuk halaman Teks
     private val gambarLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) bacaGambar(uri)
+    }
+    // Foto dari kamera HP, disimpan sementara di cache aplikasi lalu dibaca tulisannya
+    private val kameraLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { berhasil ->
+        if (berhasil) bacaGambar(FileProvider.getUriForFile(this, "$packageName.fileprovider", berkasFotoKamera()))
+        else toast("Foto dibatalkan")
     }
     private val suaraLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val teks = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
@@ -498,6 +505,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnTukar).setOnClickListener { tukarBahasa() }
         findViewById<Button>(R.id.btnGambarTeks).setOnClickListener { gambarLauncher.launch("image/*") }
+        findViewById<Button>(R.id.btnKameraTeks).setOnClickListener { ambilFotoKamera() }
         findViewById<Button>(R.id.btnSuaraTeks).setOnClickListener { ketikSuara() }
         findViewById<Button>(R.id.btnBacaTeks).setOnClickListener { bacaTeksAsal() }
         findViewById<Button>(R.id.btnHapusTeks).setOnClickListener { etTeks.setText("") }
@@ -733,6 +741,19 @@ class MainActivity : AppCompatActivity() {
             }
             .addOnFailureListener { toast("Tulisan di gambar tidak terbaca") }
             .addOnCompleteListener { rec.close() }
+    }
+
+    /** Lokasi foto kamera di cache aplikasi. Aplikasi kamera HP yang memotret, jadi tidak perlu izin kamera. */
+    private fun berkasFotoKamera(): File = File(File(cacheDir, "kamera").apply { mkdirs() }, "foto_teks.jpg")
+
+    /** Membuka kamera HP untuk memotret tulisan, lalu membaca tulisannya. */
+    private fun ambilFotoKamera() {
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", berkasFotoKamera())
+            kameraLauncher.launch(uri)
+        } catch (e: Exception) {
+            toast("Kamera tidak bisa dibuka")
+        }
     }
 
     /** Mengetik teks dengan suara lewat pengenal suara yang ada di HP. */

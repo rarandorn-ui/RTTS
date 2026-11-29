@@ -244,6 +244,7 @@ object I18n {
         "🔊 Bacakan" to "🔊 Read aloud",
         "✖ Hapus" to "✖ Delete",
         "Dari gambar" to "From image",
+        "Dari kamera" to "From camera",
         "Dengan suara" to "With voice",
         "Terjemahkan" to "Translate",
         "Hasil" to "Result",
