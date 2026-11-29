@@ -326,7 +326,8 @@ class MainActivity : AppCompatActivity() {
             appendLine(tandaModel + I18n.tr(ctx, if (modelOk) "Model terjemahan siap" else modelStatus))
             val tandaSuara = if (suaraOk) "✓ " else if (speechStatus.contains("sedang")) "⏳ " else "✗ "
             appendLine(tandaSuara + I18n.tr(ctx, if (suaraOk) "Suara bacaan siap" else speechStatus))
-            appendLine("• " + I18n.tr(ctx, "Izin rekam layar diminta setiap kali layanan dimulai. Ini aturan Android."))
+            // Baris terakhir tanpa baris kosong di bawahnya, supaya kartunya tidak kelebihan ruang
+            append("• " + I18n.tr(ctx, "Izin rekam layar diminta setiap kali layanan dimulai. Ini aturan Android."))
         }
     }
 
