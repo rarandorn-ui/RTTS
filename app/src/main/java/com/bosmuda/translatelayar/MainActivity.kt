@@ -327,7 +327,6 @@ class MainActivity : AppCompatActivity() {
             val tandaSuara = if (suaraOk) "✓ " else if (speechStatus.contains("sedang")) "⏳ " else "✗ "
             appendLine(tandaSuara + I18n.tr(ctx, if (suaraOk) "Suara bacaan siap" else speechStatus))
             appendLine("• " + I18n.tr(ctx, "Izin rekam layar diminta setiap kali layanan dimulai. Ini aturan Android."))
-            appendLine(I18n.tr(ctx, "Kalau layanan sedang jalan, ukuran langsung berubah saat slider dilepas."))
         }
     }
 
@@ -1172,7 +1171,7 @@ class MainActivity : AppCompatActivity() {
                 I18n.tr(this, "Build terbaru: ") + remote + "\n" +
                     I18n.tr(this, "Build kamu: ") + local + "\n\n" +
                     I18n.tr(this, "Unduh APK terbaru sekarang?") + "\n\n" +
-                    I18n.tr(this, "Cara memperbarui:\n1. Unduh dulu APK terbaru. File tersimpan di folder Download HP.\n2. Setelah file selesai diunduh, copot RTTS yang lama.\n3. Buka RTTS.apk dari folder Download (lewat aplikasi Files), lalu pasang. Kalau diminta, izinkan pasang dari sumber ini.\nPengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang.")
+                    I18n.tr(this, "Cara memperbarui:\n1. Unduh dulu APK terbaru ke folder Download. Lakukan ini sebelum RTTS yang lama dicopot.\n2. Kalau unduhannya sudah selesai, copot RTTS yang lama.\n3. Buka RTTS.apk dari folder Download, lalu pasang. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.\n\nCatatan: setelah RTTS yang baru terpasang, atur ulang izin Tampil di atas aplikasi lain. Izin ini ikut hilang saat aplikasi dicopot.")
             )
             .setPositiveButton(I18n.tr(this, "Unduh APK terbaru")) { _, _ -> bukaUnduhApk() }
             .setNegativeButton(I18n.tr(this, "Nanti")) { _, _ -> catatTunda(remote) }

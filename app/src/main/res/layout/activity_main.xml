@@ -456,7 +456,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Cara memperbarui:&#10;1. Unduh dulu APK terbaru. File tersimpan di folder Download HP.&#10;2. Setelah file selesai diunduh, copot RTTS yang lama.&#10;3. Buka RTTS.apk dari folder Download (lewat aplikasi Files), lalu pasang. Kalau diminta, izinkan pasang dari sumber ini.&#10;Pengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang."
+                            android:text="Cara memperbarui:&#10;1. Unduh dulu APK terbaru ke folder Download. Lakukan ini sebelum RTTS yang lama dicopot.&#10;2. Kalau unduhannya sudah selesai, copot RTTS yang lama.&#10;3. Buka RTTS.apk dari folder Download, lalu pasang. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.&#10;&#10;Catatan: setelah RTTS yang baru terpasang, atur ulang izin Tampil di atas aplikasi lain. Izin ini ikut hilang saat aplikasi dicopot."
                             android:textColor="#424242"
                             android:textSize="14sp" />
                     </LinearLayout>

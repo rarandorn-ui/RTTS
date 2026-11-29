@@ -134,8 +134,6 @@ object I18n {
         "Izin tampil di atas aplikasi lain: belum" to "Display over other apps: not yet",
         "Izin rekam layar diminta setiap kali layanan dimulai. Ini aturan Android." to
             "Screen recording permission is asked every time the service starts. This is an Android rule.",
-        "Kalau layanan sedang jalan, ukuran langsung berubah saat slider dilepas." to
-            "If the service is running, the size changes right away when you let go of the slider.",
         "Pengaturan diterapkan" to "Settings applied",
         "Sedang diunduh..." to "Downloading...",
         "Menunggu" to "Waiting",
@@ -174,8 +172,8 @@ object I18n {
         "Unduh APK terbaru sekarang?" to "Download the latest APK now?",
         "Unduh APK terbaru" to "Download latest APK",
         "Unduhan dimulai di browser. Jangan copot RTTS sebelum file selesai diunduh." to "Download started in the browser. Don't uninstall RTTS until the file has finished downloading.",
-        "Cara memperbarui:\n1. Unduh dulu APK terbaru. File tersimpan di folder Download HP.\n2. Setelah file selesai diunduh, copot RTTS yang lama.\n3. Buka RTTS.apk dari folder Download (lewat aplikasi Files), lalu pasang. Kalau diminta, izinkan pasang dari sumber ini.\nPengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang." to
-            "How to update:\n1. Download the latest APK first. The file is saved in the phone's Download folder.\n2. After the file has finished downloading, uninstall the old RTTS.\n3. Open RTTS.apk from the Download folder (using the Files app) and install it. If asked, allow installs from this source.\nSettings and the display-over-other-apps permission are lost when uninstalling, so set them up again after installing.",
+        "Cara memperbarui:\n1. Unduh dulu APK terbaru ke folder Download. Lakukan ini sebelum RTTS yang lama dicopot.\n2. Kalau unduhannya sudah selesai, copot RTTS yang lama.\n3. Buka RTTS.apk dari folder Download, lalu pasang. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.\n\nCatatan: setelah RTTS yang baru terpasang, atur ulang izin Tampil di atas aplikasi lain. Izin ini ikut hilang saat aplikasi dicopot." to
+            "How to update:\n1. Download the latest APK to the Download folder first. Do this before uninstalling the old RTTS.\n2. When the download is finished, uninstall the old RTTS.\n3. Open RTTS.apk from the Download folder and install it. If your phone asks for permission to install from this source, allow it.\n\nNote: after the new RTTS is installed, set up the Display over other apps permission again. It is removed when the app is uninstalled.",
         "Nanti" to "Later",
         "Bahasa" to "Language",
         "Bahasa asal" to "Source language",
