@@ -279,6 +279,17 @@ object Translator {
         }
     }
 
+    /**
+     * True kalau model kedua bahasa sudah ada di HP, jadi terjemahan bisa langsung jalan.
+     * Kalau daftar model tidak terbaca, dianggap siap supaya tidak ada pesan unduhan yang keliru.
+     * Harus dipanggil dari background thread.
+     */
+    fun sudahSiap(source: String, target: String): Boolean {
+        if (ready.contains("$source>$target")) return true
+        val terunduh = bahasaTerunduh() ?: return true
+        return source in terunduh && target in terunduh
+    }
+
     /** True kalau model pasangan bahasa ini sedang diunduh dan belum siap. */
     fun isDownloading(source: String, target: String): Boolean {
         val key = "$source>$target"

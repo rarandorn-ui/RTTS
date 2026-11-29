@@ -443,11 +443,20 @@
                             app:backgroundTint="#E0E0E0"
                             android:textColor="#111111" />
 
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnUnduhApk"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Unduh APK terbaru"
+                            app:backgroundTint="#E0E0E0"
+                            android:textColor="#111111" />
+
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Cara memperbarui:&#10;1. Copot RTTS yang lama.&#10;2. Pasang file APK yang baru.&#10;Pengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang."
+                            android:text="Cara memperbarui:&#10;1. Unduh dulu APK terbaru. File tersimpan di folder Download HP.&#10;2. Setelah file selesai diunduh, copot RTTS yang lama.&#10;3. Buka RTTS.apk dari folder Download (lewat aplikasi Files), lalu pasang. Kalau diminta, izinkan pasang dari sumber ini.&#10;Pengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang."
                             android:textColor="#424242"
                             android:textSize="14sp" />
                     </LinearLayout>

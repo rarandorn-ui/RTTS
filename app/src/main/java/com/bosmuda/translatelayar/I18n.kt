@@ -63,7 +63,8 @@ object I18n {
         "Build terbaru: " to "Latest build: ",
         "Build kamu: " to "Your build: ",
         "Hapus model " to "Delete model ",
-        "Gagal menghapus model " to "Couldn't delete model "
+        "Gagal menghapus model " to "Couldn't delete model ",
+        "Mengunduh model bahasa " to "Downloading language model: "
     )
 
     // Kalimat yang bisa muncul di dalam teks lain
@@ -71,7 +72,8 @@ object I18n {
         "Model bahasa belum selesai diunduh. Pastikan internet aktif, lalu coba lagi." to
             "The language model hasn't finished downloading. Make sure internet is on, then try again.",
         "Terjemahan terlalu lama. Coba lagi sebentar." to "Translation took too long. Try again in a moment.",
-        "Deteksi bahasa terlalu lama." to "Language detection took too long."
+        "Deteksi bahasa terlalu lama." to "Language detection took too long.",
+        "... Hasil akan muncul setelah selesai." to "... The result will appear when it's done."
     )
 
     private val EN: Map<String, String> = mapOf(
@@ -169,10 +171,11 @@ object I18n {
         "Mengecek pembaruan..." to "Checking for updates...",
         "Gagal cek pembaruan. Pastikan internet aktif" to "Update check failed. Make sure internet is on",
         "Ada pembaruan" to "Update available",
-        "Buka halaman update untuk mengunduh APK terbaru?" to "Open the update page to download the latest APK?",
-        "Buka halaman update" to "Open update page",
-        "Cara memperbarui:\n1. Copot RTTS yang lama.\n2. Pasang file APK yang baru.\nPengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang." to
-            "How to update:\n1. Uninstall the old RTTS.\n2. Install the new APK file.\nSettings and the display-over-other-apps permission are lost when uninstalling, so set them up again after installing.",
+        "Unduh APK terbaru sekarang?" to "Download the latest APK now?",
+        "Unduh APK terbaru" to "Download latest APK",
+        "Unduhan dimulai di browser. Jangan copot RTTS sebelum file selesai diunduh." to "Download started in the browser. Don't uninstall RTTS until the file has finished downloading.",
+        "Cara memperbarui:\n1. Unduh dulu APK terbaru. File tersimpan di folder Download HP.\n2. Setelah file selesai diunduh, copot RTTS yang lama.\n3. Buka RTTS.apk dari folder Download (lewat aplikasi Files), lalu pasang. Kalau diminta, izinkan pasang dari sumber ini.\nPengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang." to
+            "How to update:\n1. Download the latest APK first. The file is saved in the phone's Download folder.\n2. After the file has finished downloading, uninstall the old RTTS.\n3. Open RTTS.apk from the Download folder (using the Files app) and install it. If asked, allow installs from this source.\nSettings and the display-over-other-apps permission are lost when uninstalling, so set them up again after installing.",
         "Nanti" to "Later",
         "Bahasa" to "Language",
         "Bahasa asal" to "Source language",

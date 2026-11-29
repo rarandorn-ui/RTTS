@@ -69,6 +69,8 @@ class MainActivity : AppCompatActivity() {
         const val TTS_MAX = 200
         const val RELEASE_API = "https://api.github.com/repos/rarandorn-ui/translate-layar/releases/latest"
         const val RELEASE_PAGE = "https://github.com/rarandorn-ui/translate-layar/releases/latest"
+        // Link langsung ke file APK terbaru. Browser HP akan mengunduhnya ke folder Download.
+        const val APK_LANGSUNG = "https://github.com/rarandorn-ui/translate-layar/releases/latest/download/RTTS.apk"
     }
 
     private lateinit var spSource: Spinner
@@ -256,6 +258,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnUpdate).setOnClickListener {
             checkUpdate()
         }
+        findViewById<Button>(R.id.btnUnduhApk).setOnClickListener { bukaUnduhApk() }
 
         // Siapkan mesin suara untuk fitur Bacakan, supaya siap saat dipakai
         Speaker.init(applicationContext) { if (!isDestroyed) checkSpeech() }
@@ -660,8 +663,15 @@ class MainActivity : AppCompatActivity() {
         val nomor = ++nomorTerjemahan
         val sourceParam = if (src == "auto") null else src
         Thread {
+            // Kalau model bahasanya belum ada di HP, beri tahu dulu supaya hasil lama tidak terlihat seperti hasil baru
+            val srcTag = sourceParam ?: runCatching { Translator.detectLanguageTag(text) }.getOrNull()
+            if (srcTag != null && srcTag != tgt && !Translator.sudahSiap(srcTag, tgt)) {
+                runOnUiThread {
+                    if (!isDestroyed && nomor == nomorTerjemahan) tampilkanUnduhModel(tgt)
+                }
+            }
             val hasil = runCatching {
-                Translator.translate(listOf(text), sourceParam, tgt).firstOrNull().orEmpty()
+                Translator.translate(listOf(text), srcTag, tgt).firstOrNull().orEmpty()
             }
             runOnUiThread {
                 // Hasil dari terjemahan yang sudah tertimpa teks yang lebih baru dibuang
@@ -682,6 +692,15 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    /** Dipakai saat model bahasa belum ada dan sedang diunduh. Hasil lama dihapus supaya tidak terlihat seperti terjemahan baru. */
+    private fun tampilkanUnduhModel(tgt: String) {
+        val nama = Languages.TARGET.firstOrNull { it.code == tgt }?.label?.let { I18n.tr(this, it) } ?: tgt
+        hasilTeks = null
+        btnSalinTeks.isEnabled = false
+        btnBacaHasil.isEnabled = false
+        tvHasilTeks.text = I18n.tr(this, "Mengunduh model bahasa $nama... Hasil akan muncul setelah selesai.")
     }
 
     /** Membacakan teks di kotak ketik. Kalau bahasanya Otomatis, bahasanya ditebak dulu supaya suaranya sesuai. */
@@ -1152,19 +1171,23 @@ class MainActivity : AppCompatActivity() {
             .setMessage(
                 I18n.tr(this, "Build terbaru: ") + remote + "\n" +
                     I18n.tr(this, "Build kamu: ") + local + "\n\n" +
-                    I18n.tr(this, "Buka halaman update untuk mengunduh APK terbaru?") + "\n\n" +
-                    I18n.tr(this, "Cara memperbarui:\n1. Copot RTTS yang lama.\n2. Pasang file APK yang baru.\nPengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang.")
+                    I18n.tr(this, "Unduh APK terbaru sekarang?") + "\n\n" +
+                    I18n.tr(this, "Cara memperbarui:\n1. Unduh dulu APK terbaru. File tersimpan di folder Download HP.\n2. Setelah file selesai diunduh, copot RTTS yang lama.\n3. Buka RTTS.apk dari folder Download (lewat aplikasi Files), lalu pasang. Kalau diminta, izinkan pasang dari sumber ini.\nPengaturan dan izin tampil di atas aplikasi lain ikut hilang saat dicopot, jadi atur ulang setelah memasang.")
             )
-            .setPositiveButton(I18n.tr(this, "Buka halaman update")) { _, _ ->
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE_PAGE)))
-                } catch (e: ActivityNotFoundException) {
-                    toast("Tidak ada browser untuk membuka link")
-                }
-            }
+            .setPositiveButton(I18n.tr(this, "Unduh APK terbaru")) { _, _ -> bukaUnduhApk() }
             .setNegativeButton(I18n.tr(this, "Nanti")) { _, _ -> catatTunda(remote) }
             .setOnCancelListener { catatTunda(remote) }
             .show()
+    }
+
+    /** Membuka link APK terbaru. Browser HP mengunduhnya ke folder Download, jadi RTTS yang lama jangan dicopot dulu. */
+    private fun bukaUnduhApk() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APK_LANGSUNG)))
+            toast("Unduhan dimulai di browser. Jangan copot RTTS sebelum file selesai diunduh.")
+        } catch (e: ActivityNotFoundException) {
+            toast("Tidak ada browser untuk membuka link")
+        }
     }
 
     /** Mencatat build yang ditunda, supaya tidak ditanyakan lagi sampai ada build yang lebih baru. */
