@@ -507,8 +507,8 @@ class MainActivity : AppCompatActivity() {
         spTeksTarget.setSelection(Languages.TARGET.indexOfFirst { it.code == tgt }.coerceAtLeast(0))
 
         findViewById<Button>(R.id.btnTukar).setOnClickListener { tukarBahasa() }
-        findViewById<Button>(R.id.btnGambarTeks).setOnClickListener { gambarLauncher.launch("image/*") }
-        findViewById<Button>(R.id.btnKameraTeks).setOnClickListener { ambilFotoKamera() }
+        findViewById<Button>(R.id.btnGambarTeks).setOnClickListener { bukaLens(LensActivity.MODE_GAMBAR) }
+        findViewById<Button>(R.id.btnKameraTeks).setOnClickListener { bukaLens(LensActivity.MODE_KAMERA) }
         findViewById<Button>(R.id.btnSuaraTeks).setOnClickListener { ketikSuara() }
         findViewById<Button>(R.id.btnBacaTeks).setOnClickListener { bacaTeksAsal() }
         findViewById<Button>(R.id.btnHapusTeks).setOnClickListener { etTeks.setText("") }
@@ -773,6 +773,18 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             toast("Kamera tidak bisa dibuka")
         }
+    }
+
+    /** Membuka halaman Lensa dengan bahasa asal dan tujuan yang sedang dipilih di halaman Teks. */
+    private fun bukaLens(mode: String) {
+        val src = Languages.SOURCE[spTeksSource.selectedItemPosition].code
+        val tgt = Languages.TARGET[spTeksTarget.selectedItemPosition].code
+        startActivity(
+            Intent(this, LensActivity::class.java)
+                .putExtra(LensActivity.EXTRA_MODE, mode)
+                .putExtra(LensActivity.EXTRA_SOURCE, src)
+                .putExtra(LensActivity.EXTRA_TARGET, tgt)
+        )
     }
 
     /** Mengetik teks dengan suara lewat pengenal suara yang ada di HP. */

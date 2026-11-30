@@ -68,4 +68,12 @@ dependencies {
     // Terjemahan offline di HP (gratis) dan deteksi bahasa otomatis
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
+
+    // Halaman Lensa: kamera langsung, pembaca kode QR, dan membaca EXIF dari foto
+    implementation("androidx.camera:camera-core:1.3.4")
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
 }
