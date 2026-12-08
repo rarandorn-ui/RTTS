@@ -1,4 +1,4 @@
-package com.bosmuda.translatelayar
+package com.bosmuda.rtts
 
 import android.content.Context
 import android.view.View
@@ -300,6 +300,18 @@ object I18n {
         "Ada beberapa model yang gagal dihapus" to "Some models failed to be deleted",
         "Model bahasa umum sedang diunduh" to "Common language models are downloading",
         "Model bahasa umum sudah siap" to "Common language models are ready",
-        "Sebagian model belum terunduh. Dicoba lagi saat aplikasi dibuka" to "Some models are not downloaded yet. Will retry next time the app opens"
+        "Sebagian model belum terunduh. Dicoba lagi saat aplikasi dibuka" to "Some models are not downloaded yet. Will retry next time the app opens",
+        "Cari di web" to "Search the web",
+        "Dengarkan" to "Listen",
+        "Email" to "Email",
+        "Kirim email" to "Send email",
+        "Link" to "Link",
+        "Salin email" to "Copy email",
+        "Salin nomor" to "Copy number",
+        "Teks terpilih" to "Selected text",
+        "Telepon" to "Phone",
+        "Terjemahan kosong. Pastikan model bahasa sudah diunduh." to "Empty translation. Make sure the language models are downloaded.",
+        "Tidak ada aplikasi untuk email" to "No app available for email",
+        "Tidak ada aplikasi untuk menelepon" to "No app available for calling"
     )
 }

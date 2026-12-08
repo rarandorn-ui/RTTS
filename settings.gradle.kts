@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TranslateLayar"
+rootProject.name = "RTTS"
 include(":app")

@@ -1,4 +1,4 @@
-package com.bosmuda.translatelayar
+package com.bosmuda.rtts
 
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -67,10 +67,10 @@ class MainActivity : AppCompatActivity() {
         const val TEXT_MAX = 150
         const val TTS_MIN = 50
         const val TTS_MAX = 200
-        const val RELEASE_API = "https://api.github.com/repos/rarandorn-ui/translate-layar/releases/latest"
-        const val RELEASE_PAGE = "https://github.com/rarandorn-ui/translate-layar/releases/latest"
+        const val RELEASE_API = "https://api.github.com/repos/rarandorn-ui/RTTS/releases/latest"
+        const val RELEASE_PAGE = "https://github.com/rarandorn-ui/RTTS/releases/latest"
         // Link langsung ke file APK terbaru. Browser HP akan mengunduhnya ke folder Download.
-        const val APK_LANGSUNG = "https://github.com/rarandorn-ui/translate-layar/releases/latest/download/RTTS.apk"
+        const val APK_LANGSUNG = "https://github.com/rarandorn-ui/RTTS/releases/latest/download/RTTS.apk"
     }
 
     private lateinit var spSource: Spinner

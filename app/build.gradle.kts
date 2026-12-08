@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.bosmuda.translatelayar"
+    namespace = "com.bosmuda.rtts"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.bosmuda.translatelayar"
+        applicationId = "com.bosmuda.rtts"
         minSdk = 26
         targetSdk = 34
         // Nomor build dari GitHub Actions (GITHUB_RUN_NUMBER), dipakai untuk cek pembaruan.

@@ -1,4 +1,4 @@
-package com.bosmuda.translatelayar
+package com.bosmuda.rtts
 
 /** Jenis pengenal teks (OCR) yang dipakai untuk bahasa asal. */
 enum class Script { LATIN, CHINESE, JAPANESE, KOREAN }

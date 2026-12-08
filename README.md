@@ -23,7 +23,7 @@ Jangan pernah menaruh API key di kode yang publik. Key cukup dimasukkan lewat la
 1. Buat repository baru di GitHub (sebaiknya private).
 2. Upload semua file di folder ini, termasuk folder `.github/workflows/`.
 3. Buka tab **Actions**, lalu jalankan workflow **Build APK**.
-4. Setelah selesai, unduh artifact `translate-layar-apk`, lalu install APK-nya di HP.
+4. Setelah selesai, unduh artifact `rtts-apk`, lalu install APK-nya di HP.
 5. Jika diminta, izinkan instalasi dari sumber tidak dikenal.
 
 Catatan: upload lewat browser HP membuat struktur folder hilang. Cara yang lebih rapi adalah lewat Termux (`unzip`, lalu `git push`).

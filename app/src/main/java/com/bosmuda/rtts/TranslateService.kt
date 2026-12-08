@@ -1,4 +1,4 @@
-package com.bosmuda.translatelayar
+package com.bosmuda.rtts
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -58,17 +58,17 @@ import kotlin.math.roundToInt
 class TranslateService : Service() {
 
     companion object {
-        const val ACTION_START = "com.bosmuda.translatelayar.START"
-        const val ACTION_STOP = "com.bosmuda.translatelayar.STOP"
+        const val ACTION_START = "com.bosmuda.rtts.START"
+        const val ACTION_STOP = "com.bosmuda.rtts.STOP"
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_DATA = "data"
-        const val ACTION_APPLY = "com.bosmuda.translatelayar.APPLY"
+        const val ACTION_APPLY = "com.bosmuda.rtts.APPLY"
 
         /** Benar selama layanan sedang berjalan, dipakai MainActivity untuk tahu statusnya. */
         @Volatile
         var isRunning = false
 
-        private const val CHANNEL_ID = "translate_layar"
+        private const val CHANNEL_ID = "rtts"
         private const val NOTIF_ID = 1
         private const val CAPTURE_INTERVAL_MS = 1500L
         private const val HIDE_DELAY_MS = 150L
@@ -263,7 +263,7 @@ class TranslateService : Service() {
         val reader = ImageReader.newInstance(screenW, screenH, PixelFormat.RGBA_8888, 2)
         imageReader = reader
         virtualDisplay = proj.createVirtualDisplay(
-            "TranslateLayar",
+            "RTTS",
             screenW,
             screenH,
             densityDpi,
@@ -310,7 +310,7 @@ class TranslateService : Service() {
         val reader = ImageReader.newInstance(screenW, screenH, PixelFormat.RGBA_8888, 2)
         imageReader = reader
         virtualDisplay = proj.createVirtualDisplay(
-            "TranslateLayar",
+            "RTTS",
             screenW,
             screenH,
             densityDpi,
