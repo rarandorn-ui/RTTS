@@ -1184,7 +1184,7 @@ class MainActivity : AppCompatActivity() {
                 I18n.tr(this, "Build terbaru: ") + remote + "\n" +
                     I18n.tr(this, "Build kamu: ") + local + "\n\n" +
                     I18n.tr(this, "Unduh APK terbaru sekarang?") + "\n\n" +
-                    I18n.tr(this, "Cara memperbarui:\n1. Unduh dulu APK terbaru ke folder Download. Lakukan ini sebelum RTTS yang lama dicopot.\n2. Kalau unduhannya sudah selesai, copot RTTS yang lama.\n3. Buka RTTS.apk dari folder Download, lalu pasang. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.\n\nCatatan: setelah RTTS yang baru terpasang, atur ulang izin Tampil di atas aplikasi lain. Izin ini ikut hilang saat aplikasi dicopot.")
+                    I18n.tr(this, "Cara memperbarui:\n1. Unduh APK terbaru dari pembaruan.\n2. Buka RTTS.apk, lalu update.\n3. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.")
             )
             .setPositiveButton(I18n.tr(this, "Unduh APK terbaru")) { _, _ -> bukaUnduhApk() }
             .setNegativeButton(I18n.tr(this, "Nanti")) { _, _ -> catatTunda(remote) }
@@ -1196,7 +1196,7 @@ class MainActivity : AppCompatActivity() {
     private fun bukaUnduhApk() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APK_LANGSUNG)))
-            toast("Unduhan dimulai di browser. Jangan copot RTTS sebelum file selesai diunduh.")
+            toast("Unduhan dimulai di browser. Setelah selesai, buka RTTS.apk dari folder Download untuk memasang.")
         } catch (e: ActivityNotFoundException) {
             toast("Tidak ada browser untuk membuka link")
         }

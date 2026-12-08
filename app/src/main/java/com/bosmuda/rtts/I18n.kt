@@ -171,9 +171,9 @@ object I18n {
         "Ada pembaruan" to "Update available",
         "Unduh APK terbaru sekarang?" to "Download the latest APK now?",
         "Unduh APK terbaru" to "Download latest APK",
-        "Unduhan dimulai di browser. Jangan copot RTTS sebelum file selesai diunduh." to "Download started in the browser. Don't uninstall RTTS until the file has finished downloading.",
-        "Cara memperbarui:\n1. Unduh dulu APK terbaru ke folder Download. Lakukan ini sebelum RTTS yang lama dicopot.\n2. Kalau unduhannya sudah selesai, copot RTTS yang lama.\n3. Buka RTTS.apk dari folder Download, lalu pasang. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.\n\nCatatan: setelah RTTS yang baru terpasang, atur ulang izin Tampil di atas aplikasi lain. Izin ini ikut hilang saat aplikasi dicopot." to
-            "How to update:\n1. Download the latest APK to the Download folder first. Do this before uninstalling the old RTTS.\n2. When the download is finished, uninstall the old RTTS.\n3. Open RTTS.apk from the Download folder and install it. If your phone asks for permission to install from this source, allow it.\n\nNote: after the new RTTS is installed, set up the Display over other apps permission again. It is removed when the app is uninstalled.",
+        "Unduhan dimulai di browser. Setelah selesai, buka RTTS.apk dari folder Download untuk memasang." to "Download started in the browser. When it finishes, open RTTS.apk from the Download folder to install it.",
+        "Cara memperbarui:\n1. Unduh APK terbaru dari pembaruan.\n2. Buka RTTS.apk, lalu update.\n3. Kalau HP minta izin untuk memasang dari sumber ini, izinkan." to
+            "How to update:\n1. Download the latest APK from the update.\n2. Open RTTS.apk, then update.\n3. If your phone asks for permission to install from this source, allow it.",
         "Nanti" to "Later",
         "Bahasa" to "Language",
         "Bahasa asal" to "Source language",
