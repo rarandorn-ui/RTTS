@@ -1,4 +1,4 @@
-package com.bosmuda.translatelayar
+package com.bosmuda.rtts
 
 import android.app.Activity
 import android.content.ClipData

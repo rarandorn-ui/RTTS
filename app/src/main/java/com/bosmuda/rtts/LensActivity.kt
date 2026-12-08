@@ -1,4 +1,4 @@
-package com.bosmuda.translatelayar
+package com.bosmuda.rtts
 
 import android.Manifest
 import android.app.AlertDialog
@@ -10,14 +10,19 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.PointF
 import android.graphics.RectF
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.GestureDetector
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
@@ -26,6 +31,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -51,20 +57,22 @@ import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlin.math.min
 
 /**
  * Terjemahan langsung di atas tulisan, dengan cara yang mirip Google Lens.
- * - Mode gambar: foto dipilih dari galeri, lalu terjemahan digambar di atas tulisan aslinya.
- * - Mode kamera: kamera langsung. Tulisan dan kode QR dibaca terus-menerus.
- * Link (URL) dikenali dari tulisan maupun dari QR. Ketuk kotak untuk membuka atau menyalin link,
- * melihat teks asli, menyalin, atau membacakan.
+ * - Mode gambar: foto dipilih dari galeri. Gambar bisa di-zoom dan digeser, teks bisa dipilih dengan jari
+ *   (tahan lalu geser pegangan), lalu bisa disalin, dibacakan, diterjemahkan, atau dicari di web.
+ * - Mode kamera: kamera langsung. Tulisan dan kode QR dibaca terus-menerus, dan kamera bisa di-zoom dengan cubitan.
+ * Link, nomor telepon, dan email dikenali dari tulisan maupun dari QR. Ketuk kotak untuk membuka atau menyalin,
+ * melihat teks asli, menelepon, mengirim email, menyalin, atau membacakan.
  */
 class LensActivity : ComponentActivity() {
 
-    /** Satu hasil pembacaan. [kotak] dan [tampil] siap digambar, [link] terisi kalau ada URL di dalamnya. */
+    /** Satu hasil pembacaan. [kotak] dan [teks] siap digambar, [qr] menandai hasil dari kode QR. */
     private data class Deteksi(
         val kotak: RectF,
         val teks: String,
@@ -77,6 +85,13 @@ class LensActivity : ComponentActivity() {
         val tampil: String,
         val kotakLokal: RectF,
         val link: String?
+    )
+
+    /** Satu kata atau potongan tulisan dari pengenal, beserta kotaknya di koordinat gambar. */
+    private data class Elemen(
+        val teks: String,
+        val kotakGambar: RectF,
+        val baris: Int
     )
 
     private val handler = Handler(Looper.getMainLooper())
@@ -117,6 +132,36 @@ class LensActivity : ComponentActivity() {
     @Volatile private var ditutup = false
     private var uriGambar: Uri? = null
 
+    // Zoom dan geser gambar (mode gambar). Matriks akhir = matriks dasar (muat di layar) lalu geser dan zoom
+    private val matriksDasar = Matrix()
+    private val matriksGeser = Matrix()
+    private val matriksTampil = Matrix()
+    private var skalaZoom = 1f
+    private var lebarGambar = 0
+    private var tinggiGambar = 0
+    private lateinit var pendeteksiSkala: ScaleGestureDetector
+    private lateinit var pendeteksiKetuk: GestureDetector
+
+    // Kamera yang sedang menyala (mode kamera), dipakai untuk zoom dengan cubitan
+    private var kamera: Camera? = null
+
+    // Teks per kata dari hasil pengenal terakhir, dan pilihan teks yang sedang dibuat
+    private var elemenTerakhir: List<Elemen> = emptyList()
+    private var iwTerakhir = 0
+    private var ihTerakhir = 0
+    private var selMulai = -1
+    private var selAkhir = -1
+    private var arahSeret = ARAH_TIDAK
+
+    private val sorotPaint = Paint().apply {
+        style = Paint.Style.FILL
+        color = Color.argb(90, 33, 150, 243)
+    }
+    private val pegangPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.rgb(33, 150, 243)
+    }
+
     private val pilihGambar = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             bukaGambar(uri)
@@ -153,11 +198,43 @@ class LensActivity : ComponentActivity() {
             2,
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         )
+        // Sorotan pilihan teks dan pegangannya digambar di atas kotak, dengan matriks yang sama
+        overlay.lapisanTambahan = { kanvas -> gambarSorotan(kanvas) }
         I18n.translateTree(this, root)
-        overlay.setOnTouchListener { _, e ->
-            if (e.action == MotionEvent.ACTION_UP) cariKotakDi(e.x, e.y)
-            true
-        }
+
+        pendeteksiSkala = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detektor: ScaleGestureDetector): Boolean {
+                if (mode == MODE_GAMBAR) zoomGambar(detektor.scaleFactor, detektor.focusX, detektor.focusY)
+                else zoomKamera(detektor.scaleFactor)
+                return true
+            }
+        })
+        pendeteksiKetuk = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                ketukAt(e.x, e.y)
+                return true
+            }
+
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (mode == MODE_GAMBAR) resetZoom()
+                return true
+            }
+
+            override fun onLongPress(e: MotionEvent) {
+                mulaiPilih(e.x, e.y)
+            }
+
+            override fun onScroll(awal: MotionEvent?, e: MotionEvent, dx: Float, dy: Float): Boolean {
+                // Geser gambar hanya saat sedang di-zoom dan tidak sedang memilih teks
+                if (mode == MODE_GAMBAR && skalaZoom > 1f && arahSeret == ARAH_TIDAK) geserGambar(-dx, -dy)
+                return true
+            }
+        })
+        overlay.setOnTouchListener { _, e -> tanganiSentuhan(e) }
+        // Matriks dihitung ulang setiap kali ukuran layar berubah, misalnya saat layar diputar
+        overlay.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> perbaruiMatriks() }
 
         btnTutup.setOnClickListener { finish() }
         btnJeda.setOnClickListener { togelJeda() }
@@ -167,6 +244,7 @@ class LensActivity : ComponentActivity() {
         if (mode == MODE_GAMBAR) {
             previewLens.visibility = View.GONE
             btnJeda.visibility = View.GONE
+            ivLens.scaleType = ImageView.ScaleType.MATRIX
             // Setelah layar diputar, gambar yang sama dibaca lagi tanpa membuka pemilih gambar
             val uriLama = savedInstanceState?.getString(KUNCI_URI)?.let { Uri.parse(it) }
             if (uriLama != null) {
@@ -224,6 +302,11 @@ class LensActivity : ComponentActivity() {
                 }
                 gambarTerpilih = true
                 ivLens.setImageBitmap(bmp)
+                lebarGambar = bmp.width
+                tinggiGambar = bmp.height
+                skalaZoom = 1f
+                matriksGeser.reset()
+                perbaruiMatriks()
                 bersihkanHasil()
                 val rec = buatPengenal(asal)
                 val nomor = nomorOcr.incrementAndGet()
@@ -261,6 +344,322 @@ class LensActivity : ComponentActivity() {
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matriks, true)
     }
 
+    // ---------- Zoom dan geser ----------
+
+    /** Menghitung ulang posisi gambar di layar: dasar (muat di layar) lalu ditambah zoom dan geser. */
+    private fun perbaruiMatriks() {
+        if (mode != MODE_GAMBAR) return
+        val vw = overlay.width.toFloat()
+        val vh = overlay.height.toFloat()
+        if (lebarGambar <= 0 || tinggiGambar <= 0 || vw <= 0f || vh <= 0f) return
+        val skala = min(vw / lebarGambar, vh / tinggiGambar)
+        matriksDasar.reset()
+        matriksDasar.setScale(skala, skala)
+        matriksDasar.postTranslate((vw - lebarGambar * skala) / 2f, (vh - tinggiGambar * skala) / 2f)
+        matriksTampil.set(matriksDasar)
+        matriksTampil.postConcat(matriksGeser)
+        ivLens.imageMatrix = matriksTampil
+        overlay.matriks = matriksTampil
+    }
+
+    /** Matriks yang akan dipakai kalau [geser] diterapkan, dipakai untuk membatasi geser sebelum ditampilkan. */
+    private fun matriksSesudah(geser: Matrix): Matrix {
+        val hasil = Matrix(matriksDasar)
+        hasil.postConcat(geser)
+        return hasil
+    }
+
+    private fun zoomGambar(faktor: Float, fokusX: Float, fokusY: Float) {
+        val baru = (skalaZoom * faktor).coerceIn(ZOOM_MIN, ZOOM_MAKS)
+        val perubahan = baru / skalaZoom
+        if (perubahan == 1f) return
+        matriksGeser.postScale(perubahan, perubahan, fokusX, fokusY)
+        skalaZoom = baru
+        batasiGeser()
+        perbaruiMatriks()
+    }
+
+    private fun geserGambar(dx: Float, dy: Float) {
+        matriksGeser.postTranslate(dx, dy)
+        batasiGeser()
+        perbaruiMatriks()
+    }
+
+    private fun resetZoom() {
+        skalaZoom = 1f
+        matriksGeser.reset()
+        perbaruiMatriks()
+    }
+
+    /** Gambar tidak boleh digeser sampai hilang dari layar. Kalau tidak di-zoom, posisinya kembali ke tengah. */
+    private fun batasiGeser() {
+        if (skalaZoom <= 1f) {
+            skalaZoom = 1f
+            matriksGeser.reset()
+            return
+        }
+        val vw = overlay.width.toFloat()
+        val vh = overlay.height.toFloat()
+        if (vw <= 0f || vh <= 0f) return
+        val gambar = RectF(0f, 0f, lebarGambar.toFloat(), tinggiGambar.toFloat())
+        matriksSesudah(matriksGeser).mapRect(gambar)
+
+        val dx = if (gambar.width() <= vw) {
+            (vw - gambar.width()) / 2f - gambar.left
+        } else when {
+            gambar.left > 0f -> -gambar.left
+            gambar.right < vw -> vw - gambar.right
+            else -> 0f
+        }
+        val dy = if (gambar.height() <= vh) {
+            (vh - gambar.height()) / 2f - gambar.top
+        } else when {
+            gambar.top > 0f -> -gambar.top
+            gambar.bottom < vh -> vh - gambar.bottom
+            else -> 0f
+        }
+        if (dx != 0f || dy != 0f) matriksGeser.postTranslate(dx, dy)
+    }
+
+    /** Zoom kamera dengan cubitan, dibatasi sesuai kemampuan kamera di HP ini. */
+    private fun zoomKamera(faktor: Float) {
+        val cam = kamera ?: return
+        val info = cam.cameraInfo.zoomState.value ?: return
+        val baru = (info.zoomRatio * faktor).coerceIn(info.minZoomRatio, info.maxZoomRatio)
+        cam.cameraControl.setZoomRatio(baru)
+    }
+
+    // ---------- Sentuhan ----------
+
+    /** Semua sentuhan di halaman ini lewat sini: zoom, geser, ketuk, dan pilih teks. */
+    private fun tanganiSentuhan(e: MotionEvent): Boolean {
+        pendeteksiSkala.onTouchEvent(e)
+        pendeteksiKetuk.onTouchEvent(e)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                arahSeret = if (mode == MODE_GAMBAR && rentangPilihan() != null) arahPegangan(e.x, e.y) else ARAH_TIDAK
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (arahSeret != ARAH_TIDAK && e.pointerCount == 1) seretPilihan(e.x, e.y)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val setelahTahanLama = arahSeret == ARAH_PERLUAS
+                arahSeret = ARAH_TIDAK
+                // Setelah teks dipilih dengan tahan lalu geser, menu aksinya langsung muncul
+                if (setelahTahanLama && e.actionMasked == MotionEvent.ACTION_UP && teksPilihan().isNotBlank()) {
+                    tawarkanAksi()
+                }
+            }
+        }
+        return true
+    }
+
+    /** Titik sentuhan di layar diubah ke koordinat gambar (sebelum zoom dan geser). */
+    private fun keBase(x: Float, y: Float): PointF {
+        val p = floatArrayOf(x, y)
+        val terbalik = Matrix()
+        if (matriksTampil.invert(terbalik)) terbalik.mapPoints(p)
+        return PointF(p[0], p[1])
+    }
+
+    /** Ketuk: kalau ada pilihan teks, ketuk di dalamnya membuka menu aksi. Di luar pilihan, pilihan dihapus. */
+    private fun ketukAt(x: Float, y: Float) {
+        val p = keBase(x, y)
+        val r = rentangPilihan()
+        if (r != null) {
+            if (cariElemenDi(p.x, p.y) in r) {
+                tawarkanAksi()
+                return
+            }
+            hapusPilihan()
+        }
+        cariKotakDi(p.x, p.y)
+    }
+
+    // ---------- Pilih teks ----------
+
+    /** Tahan di atas kata untuk mulai memilih. Kata lain bisa dipilih dengan menggeser jari. */
+    private fun mulaiPilih(x: Float, y: Float) {
+        if (mode != MODE_GAMBAR || elemenTerakhir.isEmpty()) return
+        val p = keBase(x, y)
+        val i = cariElemenDi(p.x, p.y)
+        if (i < 0) return
+        selMulai = i
+        selAkhir = i
+        arahSeret = ARAH_PERLUAS
+        overlay.invalidate()
+    }
+
+    /** Menentukan pegangan mana yang disentuh: pegangan awal, pegangan akhir, atau tidak ada. */
+    private fun arahPegangan(x: Float, y: Float): Int {
+        val r = rentangPilihan() ?: return ARAH_TIDAK
+        val p = keBase(x, y)
+        val awal = elemenLokal(r.first)
+        val akhir = elemenLokal(r.last)
+        val jarakAwal = jarak(p.x, p.y, awal.left, awal.bottom)
+        val jarakAkhir = jarak(p.x, p.y, akhir.right, akhir.bottom)
+        return when {
+            jarakAwal <= TOLERANSI_PEGANGAN && jarakAwal <= jarakAkhir -> ARAH_MULAI
+            jarakAkhir <= TOLERANSI_PEGANGAN -> ARAH_AKHIR
+            else -> ARAH_TIDAK
+        }
+    }
+
+    private fun seretPilihan(x: Float, y: Float) {
+        if (rentangPilihan() == null) return
+        val p = keBase(x, y)
+        val i = cariElemenDekat(p.x, p.y)
+        if (i < 0) return
+        when (arahSeret) {
+            ARAH_MULAI -> selMulai = i
+            ARAH_AKHIR, ARAH_PERLUAS -> selAkhir = i
+        }
+        overlay.invalidate()
+    }
+
+    private fun rentangPilihan(): IntRange? {
+        if (selMulai < 0 || selAkhir < 0 || elemenTerakhir.isEmpty()) return null
+        return min(selMulai, selAkhir)..max(selMulai, selAkhir)
+    }
+
+    /** Teks yang dipilih, dengan spasi antar kata di baris yang sama dan baris baru di antara baris. */
+    private fun teksPilihan(): String {
+        val r = rentangPilihan() ?: return ""
+        val sb = StringBuilder()
+        var barisLalu = -1
+        for (i in r) {
+            val e = elemenTerakhir[i]
+            if (sb.isNotEmpty()) sb.append(if (e.baris == barisLalu) " " else "\n")
+            sb.append(e.teks)
+            barisLalu = e.baris
+        }
+        return sb.toString()
+    }
+
+    private fun hapusPilihan() {
+        selMulai = -1
+        selAkhir = -1
+        arahSeret = ARAH_TIDAK
+        overlay.invalidate()
+    }
+
+    /** Kotak elemen dalam koordinat overlay (sebelum zoom), sama dengan kotak terjemahan. */
+    private fun elemenLokal(i: Int): RectF {
+        val vw = overlay.width.toFloat()
+        val vh = overlay.height.toFloat()
+        return petakKeLayar(elemenTerakhir[i].kotakGambar, iwTerakhir, ihTerakhir, vw, vh)
+    }
+
+    /** Elemen yang berada tepat di titik ini, atau -1 kalau tidak ada. */
+    private fun cariElemenDi(bx: Float, by: Float): Int {
+        for (i in elemenTerakhir.indices) {
+            val k = RectF(elemenLokal(i))
+            k.inset(-8f, -8f)
+            if (k.contains(bx, by)) return i
+        }
+        return -1
+    }
+
+    /** Elemen terdekat dari titik ini. Dipakai saat menggeser pegangan, supaya tetap bisa di luar kata. */
+    private fun cariElemenDekat(bx: Float, by: Float): Int {
+        var terbaik = -1
+        var jarakTerbaik = Float.MAX_VALUE
+        for (i in elemenTerakhir.indices) {
+            val k = elemenLokal(i)
+            val dx = max(max(k.left - bx, 0f), bx - k.right)
+            val dy = max(max(k.top - by, 0f), by - k.bottom)
+            val jarakKotak = dx * dx + dy * dy
+            if (jarakKotak < jarakTerbaik) {
+                jarakTerbaik = jarakKotak
+                terbaik = i
+            }
+        }
+        return terbaik
+    }
+
+    private fun jarak(x1: Float, y1: Float, x2: Float, y2: Float): Float {
+        val dx = x1 - x2
+        val dy = y1 - y2
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
+    /** Sorotan kata yang dipilih, dengan pegangan di awal dan akhir pilihan. */
+    private fun gambarSorotan(kanvas: Canvas) {
+        val r = rentangPilihan() ?: return
+        // Lapisan ini digambar dalam koordinat layar (sama seperti kotak), jadi posisinya ditambah posisi overlay
+        for (i in r) kanvas.drawRect(keLayar(elemenLokal(i)), sorotPaint)
+        val awal = keLayar(elemenLokal(r.first))
+        val akhir = keLayar(elemenLokal(r.last))
+        kanvas.drawCircle(awal.left, awal.bottom, JARI_PEGANGAN, pegangPaint)
+        kanvas.drawCircle(akhir.right, akhir.bottom, JARI_PEGANGAN, pegangPaint)
+    }
+
+    /** Mengubah kotak dari koordinat jendela ke koordinat layar, sama seperti kotak terjemahan. */
+    private fun keLayar(kotak: RectF): RectF {
+        val loc = IntArray(2)
+        overlay.getLocationOnScreen(loc)
+        return RectF(kotak).apply { offset(loc[0].toFloat(), loc[1].toFloat()) }
+    }
+
+    /** Menu aksi untuk teks yang dipilih: salin, dengarkan, terjemahkan, atau cari di web. */
+    private fun tawarkanAksi() {
+        val teks = teksPilihan()
+        if (teks.isBlank()) return
+        val pilihan: Array<CharSequence> = arrayOf(
+            I18n.tr(this, "Salin"),
+            I18n.tr(this, "Dengarkan"),
+            I18n.tr(this, "Terjemahkan"),
+            I18n.tr(this, "Cari di web")
+        )
+        AlertDialog.Builder(this)
+            .setTitle(I18n.tr(this, "Teks terpilih"))
+            .setMessage(teks)
+            .setItems(pilihan) { _, which ->
+                when (which) {
+                    0 -> salin(teks)
+                    1 -> bacakan(teks, if (asal == "auto") tujuan else asal)
+                    2 -> terjemahkanPilihan(teks)
+                    3 -> cariDiWeb(teks)
+                }
+            }
+            .setNegativeButton(I18n.tr(this, "Batal"), null)
+            .show()
+    }
+
+    /** Menerjemahkan teks pilihan di thread worker, lalu menampilkan hasilnya. */
+    private fun terjemahkanPilihan(teks: String) {
+        val chosen = if (asal == "auto") null else asal
+        worker.execute {
+            val hasil = runCatching { Translator.translateMixed(listOf(teks), chosen, tujuan).firstOrNull().orEmpty() }
+            handler.post {
+                if (ditutup) return@post
+                hasil
+                    .onSuccess { terjemahan ->
+                        if (terjemahan.isBlank()) {
+                            toast(I18n.tr(this, "Terjemahan kosong. Pastikan model bahasa sudah diunduh."))
+                            return@onSuccess
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle(I18n.tr(this, "Terjemahan"))
+                            .setMessage(terjemahan)
+                            .setPositiveButton(I18n.tr(this, "Salin")) { _, _ -> salin(terjemahan) }
+                            .setNeutralButton(I18n.tr(this, "Dengarkan")) { _, _ -> bacakan(terjemahan, tujuan) }
+                            .setNegativeButton(I18n.tr(this, "Tutup"), null)
+                            .show()
+                    }
+                    .onFailure { e -> toast(I18n.tr(this, "Gagal menerjemahkan: ") + e.message?.take(80)) }
+            }
+        }
+    }
+
+    private fun cariDiWeb(teks: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(teks))))
+        } catch (e: ActivityNotFoundException) {
+            toast(I18n.tr(this, "Tidak ada aplikasi untuk membuka link"))
+        }
+    }
+
     // ---------- Mode kamera ----------
 
     /** Menyalakan kamera belakang. Setiap frame dibaca dengan pengenal tulisan dan pemindai QR. */
@@ -282,7 +681,7 @@ class LensActivity : ComponentActivity() {
                     .build()
                 analisis.setAnalyzer(analisisExecutor) { frame -> analisisFrame(frame) }
                 provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analisis)
+                kamera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analisis)
             } catch (e: Exception) {
                 tampilStatus(I18n.tr(this, "Kamera tidak bisa dibuka") + ": " + e.message)
             }
@@ -309,15 +708,18 @@ class LensActivity : ComponentActivity() {
         val iw = if (miring) media.height else media.width
         val ih = if (miring) media.width else media.height
         val nomor = nomorOcr.incrementAndGet()
+        // Frame hanya boleh ditutup sekali, karena bisa dipanggil dari dua jalur (sukses dan gagal)
+        val sudahTutup = AtomicBoolean(false)
+        val tutupFrame = { if (sudahTutup.compareAndSet(false, true)) frame.close() }
         try {
             // Frame baru boleh ditutup setelah semua pengenalan selesai, karena ML Kit masih memakai gambarnya
             kenaliSemua(rec, InputImage.fromMediaImage(media, putaran), iw, ih, null, nomor) {
-                frame.close()
+                tutupFrame()
             }
         } catch (e: Exception) {
             // Pengenal sudah ditutup atau gagal dimulai: frame dilepas supaya kamera tidak macet
             sedangProses = false
-            frame.close()
+            tutupFrame()
         }
     }
 
@@ -342,6 +744,11 @@ class LensActivity : ComponentActivity() {
         val satuSelesai: () -> Unit = {
             if (sisa.decrementAndGet() == 0) {
                 val deteksi = (teks?.let { ambilBaris(it) } ?: emptyList()) + kode.mapNotNull { ambilKode(it) }
+                // Pilihan teks lama tidak berlaku lagi setelah ada hasil baru
+                hapusPilihan()
+                elemenTerakhir = teks?.let { ambilElemen(it) } ?: emptyList()
+                iwTerakhir = iw
+                ihTerakhir = ih
                 terjemahkanBaris(deteksi, iw, ih, bmp, nomor)
                 selesai()
             }
@@ -365,6 +772,24 @@ class LensActivity : ComponentActivity() {
                 val isi = baris.text.trim()
                 if (isi.length < 2) continue
                 hasil.add(Deteksi(RectF(kotak), isi, qr = false))
+            }
+        }
+        return hasil
+    }
+
+    /** Mengambil setiap kata atau potongan tulisan, supaya bisa dipilih dengan jari. */
+    private fun ambilElemen(teks: Text): List<Elemen> {
+        val hasil = ArrayList<Elemen>()
+        var nomorBaris = 0
+        for (blok in teks.textBlocks) {
+            for (baris in blok.lines) {
+                for (el in baris.elements) {
+                    val kotak = el.boundingBox ?: continue
+                    val isi = el.text.trim()
+                    if (isi.isEmpty()) continue
+                    hasil.add(Elemen(isi, RectF(kotak), nomorBaris))
+                }
+                nomorBaris++
             }
         }
         return hasil
@@ -436,6 +861,7 @@ class LensActivity : ComponentActivity() {
     /**
      * Menggambar hasil di atas posisi aslinya. [terjemahan] hanya berisi teks yang diterjemahkan,
      * urutannya sama dengan deteksi yang tidak berupa link saja.
+     * Setiap kotak dicatat untuk diketuk, termasuk yang teksnya tidak berubah (misalnya nomor telepon).
      */
     private fun tampilkanTerjemahan(
         deteksi: List<Deteksi>,
@@ -457,17 +883,21 @@ class LensActivity : ComponentActivity() {
             val d = deteksi[i]
             val linkSaja = adalahLinkSaja(d.teks)
             val tampil = if (linkSaja) d.teks else terjemahan.getOrElse(k++) { "" }.trim()
-            val link = cariLink(d.teks)
-            // Tidak ada yang berubah dan tidak ada link: tidak perlu digambar
-            if (!linkSaja && link == null && (tampil.isEmpty() || tampil.equals(d.teks, ignoreCase = true))) continue
+            // Alamat email memuat nama domain yang mirip link, jadi email didahulukan
+            val link = if (cariEmail(d.teks) != null) null else cariLink(d.teks)
+            val tidakBerubah = !linkSaja && link == null && (tampil.isEmpty() || tampil.equals(d.teks, ignoreCase = true))
 
             val lokal = petakKeLayar(d.kotak, iw, ih, vw, vh)
             // OverlayView memakai koordinat layar, jadi posisi overlay ditambahkan di sini
             val layar = RectF(lokal)
             layar.offset(loc[0].toFloat(), loc[1].toFloat())
-            val (bg, fg) = if (linkSaja) Pair(WARNA_LINK_BG, WARNA_LINK_FG) else warna[i]
-            items.add(OverlayView.Item(layar, tampil, bg, fg))
-            hasil.add(Terjemahan(d.teks, tampil, lokal, link))
+            if (tidakBerubah) {
+                items.add(OverlayView.Item(layar, d.teks, garis = true))
+            } else {
+                val (bg, fg) = if (linkSaja) Pair(WARNA_LINK_BG, WARNA_LINK_FG) else warna[i]
+                items.add(OverlayView.Item(layar, tampil, bg, fg))
+            }
+            hasil.add(Terjemahan(d.teks, if (tidakBerubah) d.teks else tampil, lokal, link))
         }
         hasilTerjemahan = hasil
         overlay.setItems(items)
@@ -538,13 +968,26 @@ class LensActivity : ComponentActivity() {
         }
     }
 
-    // ---------- Link ----------
+    // ---------- Link, telepon, dan email ----------
 
     /** Mencari URL di dalam teks. Mengembalikan null kalau tidak ada. */
     private fun cariLink(teks: String): String? {
         val cocok = POLA_LINK.find(teks)?.value ?: return null
         val bersih = cocok.trimEnd('.', ',', ';', ':', ')', '"', '\'')
         return if (bersih.isEmpty()) null else bersih
+    }
+
+    /** Mencari alamat email di dalam teks. */
+    private fun cariEmail(teks: String): String? = POLA_EMAIL.find(teks)?.value
+
+    /** Mencari nomor telepon (9 sampai 15 digit, boleh diberi spasi, tanda hubung, atau tanda plus). */
+    private fun cariTelepon(teks: String): String? {
+        for (m in POLA_TELEPON.findAll(teks)) {
+            val nomor = m.value.trim()
+            val digit = nomor.count { it.isDigit() }
+            if (digit in 9..15) return nomor
+        }
+        return null
     }
 
     /** Teks yang hampir seluruhnya berupa link, misalnya hasil scan QR berisi alamat situs. */
@@ -572,6 +1015,24 @@ class LensActivity : ComponentActivity() {
         }
     }
 
+    /** Membuka aplikasi telepon dengan nomor yang sudah terisi. Nomornya belum ditelepon, pengguna yang menekan tombol hijau. */
+    private fun panggilNomor(nomor: String) {
+        val bersih = nomor.filter { it.isDigit() || it == '+' }
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$bersih")))
+        } catch (e: ActivityNotFoundException) {
+            toast(I18n.tr(this, "Tidak ada aplikasi untuk menelepon"))
+        }
+    }
+
+    private fun kirimEmail(alamat: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$alamat")))
+        } catch (e: ActivityNotFoundException) {
+            toast(I18n.tr(this, "Tidak ada aplikasi untuk email"))
+        }
+    }
+
     // ---------- Interaksi ----------
 
     /** Mencari kotak di titik yang disentuh, lalu menampilkan detailnya dengan tombol yang sesuai. */
@@ -583,20 +1044,36 @@ class LensActivity : ComponentActivity() {
         } ?: return
 
         val link = kena.link
+        val telepon = if (link == null) cariTelepon(kena.asli) else null
+        val email = if (link == null && telepon == null) cariEmail(kena.asli) else null
+
         var pesan = I18n.tr(this, "Asli") + ":\n" + kena.asli + "\n\n" +
             I18n.tr(this, "Terjemahan") + ":\n" + kena.tampil
-        if (link != null) pesan += "\n\nLink: " + link
+        if (link != null) pesan += "\n\n" + I18n.tr(this, "Link") + ": " + link
+        if (telepon != null) pesan += "\n\n" + I18n.tr(this, "Telepon") + ": " + telepon
+        if (email != null) pesan += "\n\n" + I18n.tr(this, "Email") + ": " + email
 
         val kotak = AlertDialog.Builder(this)
             .setTitle(I18n.tr(this, "Detail"))
             .setMessage(pesan)
             .setNegativeButton(I18n.tr(this, "Tutup"), null)
-        if (link != null) {
-            kotak.setPositiveButton(I18n.tr(this, "Buka link")) { _, _ -> bukaLink(link) }
-            kotak.setNeutralButton(I18n.tr(this, "Salin link")) { _, _ -> salin(link) }
-        } else {
-            kotak.setPositiveButton(I18n.tr(this, "Salin")) { _, _ -> salin(kena.tampil) }
-            kotak.setNeutralButton(I18n.tr(this, "Bacakan")) { _, _ -> bacakan(kena.tampil, tujuan) }
+        when {
+            link != null -> {
+                kotak.setPositiveButton(I18n.tr(this, "Buka link")) { _, _ -> bukaLink(link) }
+                kotak.setNeutralButton(I18n.tr(this, "Salin link")) { _, _ -> salin(link) }
+            }
+            telepon != null -> {
+                kotak.setPositiveButton(I18n.tr(this, "Telepon")) { _, _ -> panggilNomor(telepon) }
+                kotak.setNeutralButton(I18n.tr(this, "Salin nomor")) { _, _ -> salin(telepon) }
+            }
+            email != null -> {
+                kotak.setPositiveButton(I18n.tr(this, "Kirim email")) { _, _ -> kirimEmail(email) }
+                kotak.setNeutralButton(I18n.tr(this, "Salin email")) { _, _ -> salin(email) }
+            }
+            else -> {
+                kotak.setPositiveButton(I18n.tr(this, "Salin")) { _, _ -> salin(kena.tampil) }
+                kotak.setNeutralButton(I18n.tr(this, "Bacakan")) { _, _ -> bacakan(kena.tampil, tujuan) }
+            }
         }
         kotak.show()
     }
@@ -628,6 +1105,8 @@ class LensActivity : ComponentActivity() {
 
     private fun bersihkanHasil() {
         hasilTerjemahan = emptyList()
+        elemenTerakhir = emptyList()
+        hapusPilihan()
         overlay.setItems(emptyList())
         btnSalinSemua.isEnabled = false
     }
@@ -662,10 +1141,24 @@ class LensActivity : ComponentActivity() {
         private const val MAKS_SISI_GAMBAR = 2048
         private const val MAKS_CACHE = 2000
 
+        // Arah seret pada pilihan teks
+        private const val ARAH_TIDAK = 0
+        private const val ARAH_MULAI = 1
+        private const val ARAH_AKHIR = 2
+        private const val ARAH_PERLUAS = 3
+
+        // Batas zoom gambar, dan jarak sentuh yang masih dianggap memegang pegangan (dalam koordinat gambar)
+        private const val ZOOM_MIN = 1f
+        private const val ZOOM_MAKS = 5f
+        private const val TOLERANSI_PEGANGAN = 60f
+        private const val JARI_PEGANGAN = 10f
+
         // URL dengan skema, www., atau nama situs dengan akhiran umum (misalnya .com, .co.id, .id)
         private val POLA_LINK = Regex(
             """(?i)(https?://\S+|www\.\S+|[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|co\.id|id|net|org|io|app|dev|me|info|xyz|ac\.id|go\.id|web\.id|sch\.id)(/\S*)?)"""
         )
+        private val POLA_EMAIL = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""")
+        private val POLA_TELEPON = Regex("""\+?\d[\d\s\-()]{7,20}\d""")
         private val WARNA_LINK_BG = Color.rgb(227, 242, 253)
         private val WARNA_LINK_FG = Color.rgb(13, 71, 161)
     }

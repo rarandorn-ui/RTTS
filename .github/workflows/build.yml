@@ -46,7 +46,7 @@ jobs:
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
-          name: translate-layar-apk
+          name: rtts-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
       - name: Siapkan nama APK untuk rilis
