@@ -518,7 +518,9 @@ class LensActivity : ComponentActivity() {
     }
 
     private fun rentangPilihan(): IntRange? {
-        if (selMulai < 0 || selAkhir < 0 || elemenTerakhir.isEmpty()) return null
+        // Indeks harus masih di dalam daftar elemen, supaya tidak keluar batas kalau daftarnya sudah berganti
+        val n = elemenTerakhir.size
+        if (selMulai < 0 || selAkhir < 0 || selMulai >= n || selAkhir >= n) return null
         return min(selMulai, selAkhir)..max(selMulai, selAkhir)
     }
 
