@@ -39,11 +39,19 @@
             android:textColor="#FFFFFF"
             android:textSize="15sp" />
 
+        <!-- Tombol tutup: tanda X merah tanpa latar belakang -->
         <Button
             android:id="@+id/btnTutupLens"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="✕" />
+            android:background="@null"
+            android:stateListAnimator="@null"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:text="✕"
+            android:textColor="#FF1744"
+            android:textSize="24sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
