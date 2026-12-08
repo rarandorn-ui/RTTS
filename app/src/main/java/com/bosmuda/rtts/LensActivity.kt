@@ -891,9 +891,8 @@ class LensActivity : ComponentActivity() {
             // OverlayView memakai koordinat layar, jadi posisi overlay ditambahkan di sini
             val layar = RectF(lokal)
             layar.offset(loc[0].toFloat(), loc[1].toFloat())
-            if (tidakBerubah) {
-                items.add(OverlayView.Item(layar, d.teks, garis = true))
-            } else {
+            // Kotak yang teksnya tidak berubah tidak digambar (tanpa garis biru), tetapi tetap dicatat di hasil supaya bisa diketuk
+            if (!tidakBerubah) {
                 val (bg, fg) = if (linkSaja) Pair(WARNA_LINK_BG, WARNA_LINK_FG) else warna[i]
                 items.add(OverlayView.Item(layar, tampil, bg, fg))
             }
