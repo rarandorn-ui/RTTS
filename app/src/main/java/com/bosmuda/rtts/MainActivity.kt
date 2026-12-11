@@ -53,6 +53,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -67,10 +68,9 @@ class MainActivity : AppCompatActivity() {
         const val TEXT_MAX = 150
         const val TTS_MIN = 50
         const val TTS_MAX = 200
-        const val RELEASE_API = "https://api.github.com/repos/rarandorn-ui/RTTS/releases/latest"
-        const val RELEASE_PAGE = "https://github.com/rarandorn-ui/RTTS/releases/latest"
-        // Link langsung ke file APK terbaru. Browser HP akan mengunduhnya ke folder Download.
-        const val APK_LANGSUNG = "https://github.com/rarandorn-ui/RTTS/releases/latest/download/RTTS.apk"
+        // Daftar rilis (terbaru dulu). Setiap jenis aplikasi memilih rilisnya sendiri lewat awalan tag.
+        const val RELEASE_LIST = "https://api.github.com/repos/rarandorn-ui/RTTS/releases?per_page=100"
+        const val RELEASE_PAGE = "https://github.com/rarandorn-ui/RTTS/releases"
     }
 
     private lateinit var spSource: Spinner
@@ -259,6 +259,9 @@ class MainActivity : AppCompatActivity() {
             checkUpdate()
         }
         findViewById<Button>(R.id.btnUnduhApk).setOnClickListener { bukaUnduhApk() }
+        // Panduan memperbarui memakai nama berkas APK yang sesuai dengan aplikasi ini
+        findViewById<TextView>(R.id.tvCaraUpdate).text =
+            getString(R.string.cara_memperbarui, getString(R.string.nama_apk))
 
         // Siapkan mesin suara untuk fitur Bacakan, supaya siap saat dipakai
         Speaker.init(applicationContext) { if (!isDestroyed) checkSpeech() }
@@ -1121,19 +1124,41 @@ class MainActivity : AppCompatActivity() {
         return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
     }
 
-    /** Mengambil nomor build terbaru dari GitHub. Harus dipanggil dari background thread. */
-    private fun fetchLatestBuild(): Long {
-        val conn = URL(RELEASE_API).openConnection() as HttpURLConnection
+    /** Rilis terbaru untuk jenis aplikasi ini: nomor build dan link file APK-nya. */
+    private data class RilisTerbaru(val build: Long, val unduh: String)
+
+    /**
+     * Mengambil rilis terbaru dari GitHub. RTTS offline memakai tag build-N dan berkas RTTS.apk,
+     * RTTS AI memakai tag ai-build-N dan berkas RTTS-AI.apk, jadi keduanya tidak tertukar.
+     * Harus dipanggil dari background thread.
+     */
+    private fun fetchLatestRilis(): RilisTerbaru {
+        val awalan = if (BuildConfig.FITUR_AI) "ai-build-" else "build-"
+        val namaApk = getString(R.string.nama_apk)
+        val pola = Regex("^" + Regex.escape(awalan) + "(\\d+)$")
+        val conn = URL(RELEASE_LIST).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 10_000
             conn.setRequestProperty("Accept", "application/vnd.github+json")
             conn.setRequestProperty("User-Agent", "RTTS-Android")
             if (conn.responseCode != 200) throw IllegalStateException("HTTP ${conn.responseCode}")
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            val tag = JSONObject(body).getString("tag_name")
-            return Regex("build-(\\d+)").find(tag)?.groupValues?.get(1)?.toLongOrNull()
-                ?: throw IllegalStateException("Format tag tidak dikenal: $tag")
+            val daftar = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+            var terbaru: RilisTerbaru? = null
+            for (i in 0 until daftar.length()) {
+                val rilis = daftar.getJSONObject(i)
+                if (rilis.optBoolean("draft") || rilis.optBoolean("prerelease")) continue
+                val build = pola.find(rilis.getString("tag_name"))?.groupValues?.get(1)?.toLongOrNull() ?: continue
+                val aset = rilis.getJSONArray("assets")
+                var unduh: String? = null
+                for (j in 0 until aset.length()) {
+                    val berkas = aset.getJSONObject(j)
+                    if (berkas.getString("name") == namaApk) unduh = berkas.getString("browser_download_url")
+                }
+                if (unduh == null) continue
+                if (terbaru == null || build > terbaru.build) terbaru = RilisTerbaru(build, unduh)
+            }
+            return terbaru ?: throw IllegalStateException("Tidak ada rilis untuk aplikasi ini")
         } finally {
             conn.disconnect()
         }
@@ -1144,7 +1169,7 @@ class MainActivity : AppCompatActivity() {
         toast("Mengecek pembaruan...")
         Thread {
             try {
-                val remote = fetchLatestBuild()
+                val remote = fetchLatestRilis().build
                 val local = localBuild()
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
@@ -1162,7 +1187,7 @@ class MainActivity : AppCompatActivity() {
     private fun autoCheckUpdate() {
         Thread {
             try {
-                val remote = fetchLatestBuild()
+                val remote = fetchLatestRilis().build
                 val local = localBuild()
                 val dismissed = prefs().getLong("dismissed_build", 0L)
                 if (remote > local && remote > dismissed) {
@@ -1184,7 +1209,7 @@ class MainActivity : AppCompatActivity() {
                 I18n.tr(this, "Build terbaru: ") + remote + "\n" +
                     I18n.tr(this, "Build kamu: ") + local + "\n\n" +
                     I18n.tr(this, "Unduh APK terbaru sekarang?") + "\n\n" +
-                    I18n.tr(this, "Cara memperbarui:\n1. Unduh APK terbaru dari pembaruan.\n2. Buka RTTS.apk, lalu update.\n3. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.")
+                    I18n.tr(this, "Cara memperbarui:\n1. Unduh APK terbaru dari pembaruan.\n2. Buka file APK-nya dari folder Download, lalu pasang di atas yang lama.\n3. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.")
             )
             .setPositiveButton(I18n.tr(this, "Unduh APK terbaru")) { _, _ -> bukaUnduhApk() }
             .setNegativeButton(I18n.tr(this, "Nanti")) { _, _ -> catatTunda(remote) }
@@ -1192,11 +1217,26 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Membuka link APK terbaru. Browser HP mengunduhnya ke folder Download, jadi RTTS yang lama jangan dicopot dulu. */
+    /** Mencari link APK terbaru untuk aplikasi ini, lalu membukanya di browser. Browser HP mengunduhnya ke folder Download. */
     private fun bukaUnduhApk() {
+        toast("Mencari APK terbaru...")
+        Thread {
+            try {
+                val unduh = fetchLatestRilis().unduh
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) bukaLinkUnduh(unduh)
+                }
+            } catch (e: Exception) {
+                runOnUiThread { toast("Gagal mencari APK terbaru. Pastikan internet aktif") }
+            }
+        }.start()
+    }
+
+    /** Membuka link unduhan di browser. RTTS yang lama jangan dicopot dulu. */
+    private fun bukaLinkUnduh(url: String) {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APK_LANGSUNG)))
-            toast("Unduhan dimulai di browser. Setelah selesai, buka RTTS.apk dari folder Download untuk memasang.")
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            toast("Unduhan dimulai di browser. Setelah selesai, buka ${getString(R.string.nama_apk)} dari folder Download untuk memasang.")
         } catch (e: ActivityNotFoundException) {
             toast("Tidak ada browser untuk membuka link")
         }

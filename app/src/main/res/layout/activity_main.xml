@@ -455,11 +455,12 @@
                             app:backgroundTint="#E0E0E0"
                             android:textColor="#111111" />
 
+                        <!-- Isinya diisi dari kode, karena nama berkas APK berbeda untuk RTTS dan RTTS AI -->
                         <TextView
+                            android:id="@+id/tvCaraUpdate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Cara memperbarui:&#10;1. Tekan “Unduh APK terbaru” di atas. Browser akan menyimpan RTTS.apk ke folder Download. Tunggu sampai unduhannya selesai.&#10;2. Buka RTTS.apk dari folder Download, lalu pasang di atas RTTS yang lama. Tidak perlu dicopot dulu. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.&#10;3. Kalau pemasangan ditolak, copot RTTS yang lama, lalu pasang lagi. Setelah itu atur ulang izin “Tampil di atas aplikasi lain”.&#10;&#10;Kalau pemasangan di atas berhasil, pengaturan dan izin tetap ada."
                             android:textColor="#424242"
                             android:textSize="14sp" />
                     </LinearLayout>

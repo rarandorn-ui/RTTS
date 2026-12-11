@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Versi AI memakai nama sendiri, supaya bisa dibedakan dari RTTS offline -->
+    <string name="app_name">RTTS AI</string>
+    <string name="nama_apk">RTTS-AI.apk</string>
+</resources>

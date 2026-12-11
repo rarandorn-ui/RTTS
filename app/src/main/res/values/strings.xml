@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RTTS</string>
+    <!-- Nama berkas APK yang diunduh dari halaman rilis -->
+    <string name="nama_apk">RTTS.apk</string>
+    <!-- Panduan memperbarui di halaman Pengaturan. %1$s diganti nama berkas APK. -->
+    <string name="cara_memperbarui">Cara memperbarui:\n1. Tekan “Unduh APK terbaru” di atas. Browser akan menyimpan %1$s ke folder Download. Tunggu sampai unduhannya selesai.\n2. Buka %1$s dari folder Download, lalu pasang di atas RTTS yang lama. Tidak perlu dicopot dulu. Kalau HP minta izin untuk memasang dari sumber ini, izinkan.\n3. Kalau pemasangan ditolak, copot RTTS yang lama, lalu pasang lagi. Setelah itu atur ulang izin “Tampil di atas aplikasi lain”.\n\nKalau pemasangan di atas berhasil, pengaturan dan izin tetap ada.</string>
 </resources>

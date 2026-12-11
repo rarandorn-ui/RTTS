@@ -172,8 +172,8 @@ object I18n {
         "Unduh APK terbaru sekarang?" to "Download the latest APK now?",
         "Unduh APK terbaru" to "Download latest APK",
         "Unduhan dimulai di browser. Setelah selesai, buka RTTS.apk dari folder Download untuk memasang." to "Download started in the browser. When it finishes, open RTTS.apk from the Download folder to install it.",
-        "Cara memperbarui:\n1. Unduh APK terbaru dari pembaruan.\n2. Buka RTTS.apk, lalu update.\n3. Kalau HP minta izin untuk memasang dari sumber ini, izinkan." to
-            "How to update:\n1. Download the latest APK from the update.\n2. Open RTTS.apk, then update.\n3. If your phone asks for permission to install from this source, allow it.",
+        "Cara memperbarui:\n1. Unduh APK terbaru dari pembaruan.\n2. Buka file APK-nya dari folder Download, lalu pasang di atas yang lama.\n3. Kalau HP minta izin untuk memasang dari sumber ini, izinkan." to
+            "How to update:\n1. Download the latest APK from the update.\n2. Open the APK file from the Download folder, then install over the old one.\n3. If your phone asks for permission to install from this source, allow it.",
         "Nanti" to "Later",
         "Bahasa" to "Language",
         "Bahasa asal" to "Source language",

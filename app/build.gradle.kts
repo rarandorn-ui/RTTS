@@ -43,6 +43,25 @@ android {
         }
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // Dua versi dari satu kode: RTTS (offline) dan RTTS AI (terjemahan dan tanya-jawab lewat Gemini).
+    // Versi AI punya nama paket sendiri, jadi keduanya bisa terpasang bersamaan.
+    flavorDimensions += "mode"
+    productFlavors {
+        create("offline") {
+            dimension = "mode"
+            buildConfigField("boolean", "FITUR_AI", "false")
+        }
+        create("ai") {
+            dimension = "mode"
+            applicationIdSuffix = ".ai"
+            buildConfigField("boolean", "FITUR_AI", "true")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

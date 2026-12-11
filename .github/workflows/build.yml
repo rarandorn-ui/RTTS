@@ -43,18 +43,30 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle :app:assembleDebug --no-daemon
 
+      - name: Siapkan nama APK untuk rilis
+        run: |
+          cp app/build/outputs/apk/offline/debug/app-offline-debug.apk RTTS.apk
+          cp app/build/outputs/apk/ai/debug/app-ai-debug.apk RTTS-AI.apk
+
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
           name: rtts-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            RTTS.apk
+            RTTS-AI.apk
 
-      - name: Siapkan nama APK untuk rilis
-        run: cp app/build/outputs/apk/debug/app-debug.apk RTTS.apk
-
-      - name: Buat release
+      # RTTS offline dan RTTS AI punya tag rilis sendiri, supaya cek pembaruan masing-masing tidak tertukar
+      - name: Buat release RTTS
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: RTTS build ${{ github.run_number }}
           files: RTTS.apk
+
+      - name: Buat release RTTS AI
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ai-build-${{ github.run_number }}
+          name: RTTS AI build ${{ github.run_number }}
+          files: RTTS-AI.apk
