@@ -132,8 +132,8 @@ object I18n {
         "Layanan dihentikan" to "Service stopped",
         "Izin tampil di atas aplikasi lain: sudah" to "Display over other apps: granted",
         "Izin tampil di atas aplikasi lain: belum" to "Display over other apps: not yet",
-        "Izin rekam layar diminta setiap kali layanan dimulai. Ini aturan Android." to
-            "Screen recording permission is asked every time the service starts. This is an Android rule.",
+        "Izin rekam layar diminta setiap kali layanan dimulai." to
+            "Screen recording permission is asked every time the service starts.",
         "Pengaturan diterapkan" to "Settings applied",
         "Sedang diunduh..." to "Downloading...",
         "Menunggu" to "Waiting",

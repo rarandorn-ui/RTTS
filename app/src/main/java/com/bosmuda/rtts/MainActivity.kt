@@ -327,7 +327,7 @@ class MainActivity : AppCompatActivity() {
             val tandaSuara = if (suaraOk) "✓ " else if (speechStatus.contains("sedang")) "⏳ " else "✗ "
             appendLine(tandaSuara + I18n.tr(ctx, if (suaraOk) "Suara bacaan siap" else speechStatus))
             // Baris terakhir tanpa baris kosong di bawahnya, supaya kartunya tidak kelebihan ruang
-            append("• " + I18n.tr(ctx, "Izin rekam layar diminta setiap kali layanan dimulai. Ini aturan Android."))
+            append("• " + I18n.tr(ctx, "Izin rekam layar diminta setiap kali layanan dimulai."))
         }
     }
 
