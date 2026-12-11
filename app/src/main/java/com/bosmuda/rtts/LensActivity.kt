@@ -881,10 +881,13 @@ class LensActivity : ComponentActivity() {
         val items = ArrayList<OverlayView.Item>()
         val hasil = ArrayList<Terjemahan>()
         var k = 0
+        // Baris yang hasilnya kosong, biasanya karena model bahasanya belum ada di HP
+        var kosong = 0
         for (i in deteksi.indices) {
             val d = deteksi[i]
             val linkSaja = adalahLinkSaja(d.teks)
             val tampil = if (linkSaja) d.teks else terjemahan.getOrElse(k++) { "" }.trim()
+            if (!linkSaja && tampil.isEmpty()) kosong++
             // Alamat email memuat nama domain yang mirip link, jadi email didahulukan
             val link = if (cariEmail(d.teks) != null) null else cariLink(d.teks)
             val tidakBerubah = !linkSaja && link == null && (tampil.isEmpty() || tampil.equals(d.teks, ignoreCase = true))
@@ -904,8 +907,11 @@ class LensActivity : ComponentActivity() {
         overlay.setItems(items)
         btnSalinSemua.isEnabled = hasil.isNotEmpty()
         tampilStatus(
-            if (hasil.isEmpty()) I18n.tr(this, "Sudah dalam bahasa tujuan")
-            else I18n.tr(this, "Ketuk kotak untuk detail atau link")
+            when {
+                hasil.isEmpty() -> I18n.tr(this, "Sudah dalam bahasa tujuan")
+                kosong > 0 -> I18n.tr(this, "Sebagian tulisan belum bisa diterjemahkan (model bahasanya belum diunduh)")
+                else -> I18n.tr(this, "Ketuk kotak untuk detail atau link")
+            }
         )
     }
 

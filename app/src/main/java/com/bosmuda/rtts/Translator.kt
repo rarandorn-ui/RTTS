@@ -60,6 +60,12 @@ object Translator {
     // Bahasa Asia timur yang sering tertukar oleh pengenal
     private val CJK = setOf("ja", "zh", "ko")
 
+    // Bahasa di daftar ML Kit yang tidak memakai huruf Latin
+    private val NON_LATIN = setOf(
+        "ar", "be", "bg", "bn", "el", "fa", "gu", "he", "hi", "ja", "ka",
+        "kn", "ko", "mk", "mr", "ru", "ta", "te", "th", "uk", "ur", "zh"
+    )
+
     /**
      * Menyiapkan model bahasa lebih dulu (perlu internet sekali), supaya tidak menunggu saat dipakai.
      * Boleh dipanggil dari thread mana pun.
@@ -127,7 +133,9 @@ object Translator {
      */
     @Throws(Exception::class)
     fun translateMixed(texts: List<String>, chosen: String?, target: String): List<String> {
-        val sources = texts.map { resolveSource(it, chosen) }
+        // Bahasa halaman dihitung sekali, hanya kalau ada baris pendek yang butuh acuan
+        val halaman: String? by lazy { bahasaHalaman(texts) }
+        val sources = texts.map { resolveSource(it, chosen) { halaman } }
 
         // Baris dikelompokkan per bahasa asal, supaya tiap pasangan bahasa hanya dipanggil sekali
         val byLang = LinkedHashMap<String, MutableList<Int>>()
@@ -157,11 +165,17 @@ object Translator {
     }
 
     /** Bahasa asal untuk satu baris. Kalau pengenal tidak yakin, dipakai tebakan dari jenis huruf, lalu pilihan pengguna. */
-    private fun resolveSource(text: String, chosen: String?): String {
+    private fun resolveSource(text: String, chosen: String?, halaman: () -> String?): String {
         val pick: String? = chosen?.takeIf { TranslateLanguage.fromLanguageTag(it) != null }
         // Kana dan Hangul hanya dipakai di satu bahasa. Pengenal sering salah menebak caption Jepang yang pendek
         // sebagai Mandarin atau Korea, lalu model yang salah dipakai. Jadi jenis huruf dicek lebih dulu
         sureScript(text)?.let { return it }
+        // Baris pendek berhuruf Latin ("Market", "Hills") sering ditebak jadi Indonesia, Turki, atau Swedia, padahal
+        // kalimat di sekitarnya Inggris. Untuk baris seperti itu dipakai bahasa pilihan, atau bahasa halamannya
+        if (barisPendekLatin(text)) {
+            val dasar = pick?.takeIf { it !in NON_LATIN } ?: halaman()?.takeIf { it !in NON_LATIN }
+            if (dasar != null) return dasar
+        }
         val detected: String? = detectLine(text)?.takeIf { TranslateLanguage.fromLanguageTag(it) != null }
         if (detected != null) {
             // Jepang, Mandarin, dan Korea sering tertukar. Kalau pilihan pengguna salah satu dari itu, pilihan itu yang dipakai
@@ -169,6 +183,34 @@ object Translator {
             return detected
         }
         return scriptGuess(text, pick) ?: pick ?: "en"
+    }
+
+    /**
+     * True untuk baris yang hanya berhuruf Latin dan pendek (dua kata atau kurang, atau kurang dari 12 huruf).
+     * Pengenal bahasa tidak bisa diandalkan untuk baris sependek itu.
+     */
+    private fun barisPendekLatin(text: String): Boolean {
+        var huruf = 0
+        for (ch in text) {
+            if (!ch.isLetter()) continue
+            if (Character.UnicodeScript.of(ch.code) != Character.UnicodeScript.LATIN) return false
+            huruf++
+        }
+        if (huruf == 0) return false
+        val kata = text.split(Regex("\\s+")).count { k -> k.any { it.isLetter() } }
+        return kata <= 2 || huruf < 12
+    }
+
+    /**
+     * Bahasa yang paling mewakili satu halaman, dikenali dari baris berhuruf Latin yang tidak pendek
+     * (kalau tidak ada, dari semua baris berhuruf Latin). Null kalau tidak bisa dipastikan.
+     */
+    private fun bahasaHalaman(texts: List<String>): String? {
+        val latin = texts.filter { t -> t.any { it.isLetter() } && t.none { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN } }
+        val panjang = latin.filter { !barisPendekLatin(it) }
+        val bahan = (panjang.ifEmpty { latin }).joinToString(" ").take(500)
+        if (bahan.isBlank()) return null
+        return detectLine(bahan)?.takeIf { TranslateLanguage.fromLanguageTag(it) != null }
     }
 
     /** Bahasa yang pasti dari jenis huruf: kana berarti Jepang, Hangul berarti Korea. Selain itu null. */

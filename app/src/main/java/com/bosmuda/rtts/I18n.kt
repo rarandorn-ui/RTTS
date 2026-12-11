@@ -257,6 +257,7 @@ object I18n {
         "Gagal menerjemahkan: " to "Translation failed: ",
         "Sudah dalam bahasa tujuan" to "Already in the target language",
         "Ketuk kotak untuk detail atau link" to "Tap a box for details or a link",
+        "Sebagian tulisan belum bisa diterjemahkan (model bahasanya belum diunduh)" to "Some text could not be translated (its language model is not downloaded yet)",
         "Dijeda. Hasil terakhir tetap tampil." to "Paused. The last result stays on screen.",
         "Jeda" to "Pause",
         "Lanjut" to "Resume",
