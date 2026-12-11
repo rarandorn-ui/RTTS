@@ -911,10 +911,13 @@ class LensActivity : ComponentActivity() {
 
     /**
      * Mengubah kotak dari koordinat gambar ke koordinat overlay.
-     * Di galeri gambar ditampilkan utuh (fit), di kamera gambar mengisi layar (fill).
+     * Di kamera, gambar mengisi layar (fill). Di galeri, kotak tetap dalam koordinat gambar:
+     * matriks tampil (muat di layar, zoom, geser) yang mengubahnya saat digambar di OverlayView.
+     * Kalau diubah di sini juga, skalanya terhitung dua kali dan kotak meleset dari teks asli.
      */
     private fun petakKeLayar(kotak: RectF, iw: Int, ih: Int, vw: Float, vh: Float): RectF {
-        val skala = if (mode == MODE_GAMBAR) min(vw / iw, vh / ih) else max(vw / iw, vh / ih)
+        if (mode == MODE_GAMBAR) return RectF(kotak)
+        val skala = max(vw / iw, vh / ih)
         val dx = (vw - iw * skala) / 2f
         val dy = (vh - ih * skala) / 2f
         return RectF(
