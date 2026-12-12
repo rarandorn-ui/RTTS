@@ -77,6 +77,16 @@
             android:enabled="false"
             android:text="Salin semua" />
 
+        <!-- Hanya tampil di RTTS AI (diatur dari kode) -->
+        <Button
+            android:id="@+id/btnTanyaLens"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:enabled="false"
+            android:visibility="gone"
+            android:text="Tanya AI" />
+
         <Button
             android:id="@+id/btnPilihLens"
             android:layout_width="0dp"

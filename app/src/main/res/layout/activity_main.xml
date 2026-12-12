@@ -408,6 +408,77 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <!-- Kartu kunci Gemini. Disembunyikan; hanya ditampilkan dari kode di RTTS AI -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardGemini"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Gemini (RTTS AI)"
+                            android:textColor="#D32F2F"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Terjemahan dan tanya-jawab di versi ini memakai Google Gemini. Kunci API hanya disimpan di HP ini. Tulisan yang diterjemahkan dan pertanyaanmu dikirim ke Google lewat internet. Di kunci gratis, Google boleh memakai isinya untuk mengembangkan produknya, dan peninjau manusia bisa membacanya, jadi jangan dipakai untuk data pribadi atau rahasia. Kalau Gemini gagal, terjemahan otomatis memakai model di HP. Kunci gratis dibuat di aistudio.google.com/apikey."
+                            android:textColor="#424242"
+                            android:textSize="14sp" />
+
+                        <EditText
+                            android:id="@+id/etGeminiKey"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:importantForAutofill="no"
+                            android:inputType="textPassword"
+                            android:maxLines="1"
+                            android:textColor="#111111" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSimpanGemini"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Simpan dan uji kunci"
+                            app:backgroundTint="#E0E0E0"
+                            android:textColor="#111111" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnHapusGemini"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Hapus kunci"
+                            app:backgroundTint="#E0E0E0"
+                            android:textColor="#111111" />
+
+                        <TextView
+                            android:id="@+id/tvGeminiStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:textColor="#424242"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -772,6 +843,17 @@
                             android:text="🔊 Bacakan hasil"
                             android:textColor="#111111"
                             app:backgroundTint="#E0E0E0" />
+
+                        <!-- Hanya tampil di RTTS AI (diatur dari kode) -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTanyaTeks"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Tanya AI"
+                            android:textColor="#111111"
+                            android:visibility="gone"
+                            app:backgroundTint="#E0E0E0" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
@@ -933,6 +1015,17 @@
                             android:layout_marginTop="4dp"
                             android:text="Hapus percakapan"
                             android:textColor="#111111"
+                            app:backgroundTint="#E0E0E0" />
+
+                        <!-- Hanya tampil di RTTS AI (diatur dari kode) -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTanyaPercakapan"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Tanya AI"
+                            android:textColor="#111111"
+                            android:visibility="gone"
                             app:backgroundTint="#E0E0E0" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

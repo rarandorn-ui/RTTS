@@ -108,6 +108,7 @@ class LensActivity : ComponentActivity() {
     private lateinit var tvStatus: TextView
     private lateinit var btnJeda: Button
     private lateinit var btnSalinSemua: Button
+    private lateinit var btnTanya: Button
     private lateinit var btnPilih: Button
     private lateinit var overlay: OverlayView
 
@@ -188,6 +189,9 @@ class LensActivity : ComponentActivity() {
         tvStatus = findViewById(R.id.tvStatusLens)
         btnJeda = findViewById(R.id.btnJedaLens)
         btnSalinSemua = findViewById(R.id.btnSalinSemuaLens)
+        btnTanya = findViewById(R.id.btnTanyaLens)
+        // Tombol Tanya AI hanya ada di RTTS AI
+        if (BuildConfig.FITUR_AI) btnTanya.visibility = View.VISIBLE
         btnPilih = findViewById(R.id.btnPilihLens)
         val btnTutup = findViewById<Button>(R.id.btnTutupLens)
 
@@ -239,6 +243,7 @@ class LensActivity : ComponentActivity() {
         btnTutup.setOnClickListener { finish() }
         btnJeda.setOnClickListener { togelJeda() }
         btnSalinSemua.setOnClickListener { salinSemua() }
+        btnTanya.setOnClickListener { tanyaSemua() }
         btnPilih.setOnClickListener { pilihGambar.launch("image/*") }
 
         if (mode == MODE_GAMBAR) {
@@ -607,21 +612,23 @@ class LensActivity : ComponentActivity() {
     private fun tawarkanAksi() {
         val teks = teksPilihan()
         if (teks.isBlank()) return
-        val pilihan: Array<CharSequence> = arrayOf(
-            I18n.tr(this, "Salin"),
-            I18n.tr(this, "Dengarkan"),
-            I18n.tr(this, "Terjemahkan"),
-            I18n.tr(this, "Cari di web")
-        )
+        val pilihan = ArrayList<CharSequence>()
+        pilihan.add(I18n.tr(this, "Salin"))
+        pilihan.add(I18n.tr(this, "Dengarkan"))
+        pilihan.add(I18n.tr(this, "Terjemahkan"))
+        pilihan.add(I18n.tr(this, "Cari di web"))
+        // Pilihan kelima hanya ada di RTTS AI
+        if (BuildConfig.FITUR_AI) pilihan.add(I18n.tr(this, "Tanya AI"))
         AlertDialog.Builder(this)
             .setTitle(I18n.tr(this, "Teks terpilih"))
             .setMessage(teks)
-            .setItems(pilihan) { _, which ->
+            .setItems(pilihan.toTypedArray()) { _, which ->
                 when (which) {
                     0 -> salin(teks)
                     1 -> bacakan(teks, if (asal == "auto") tujuan else asal)
                     2 -> terjemahkanPilihan(teks)
                     3 -> cariDiWeb(teks)
+                    4 -> tanyaAi(teks)
                 }
             }
             .setNegativeButton(I18n.tr(this, "Batal"), null)
@@ -652,6 +659,22 @@ class LensActivity : ComponentActivity() {
                     .onFailure { e -> toast(I18n.tr(this, "Gagal menerjemahkan: ") + e.message?.take(80)) }
             }
         }
+    }
+
+    /** Tombol Tanya AI: bahan pertanyaannya semua tulisan asli yang terbaca di gambar atau kamera. */
+    private fun tanyaSemua() {
+        val konteks = hasilTerjemahan.joinToString("\n") { it.asli }
+        if (konteks.isBlank()) {
+            toast(I18n.tr(this, "Belum ada tulisan yang terbaca."))
+            return
+        }
+        tanyaAi(konteks)
+    }
+
+    /** Menampilkan kotak pertanyaan untuk Gemini. [konteks] adalah tulisan yang jadi bahan pertanyaan. */
+    private fun tanyaAi(konteks: String) {
+        if (!BuildConfig.FITUR_AI) return
+        TanyaAi.mulai(this, konteks, tujuan)
     }
 
     private fun cariDiWeb(teks: String) {
@@ -906,6 +929,7 @@ class LensActivity : ComponentActivity() {
         hasilTerjemahan = hasil
         overlay.setItems(items)
         btnSalinSemua.isEnabled = hasil.isNotEmpty()
+        btnTanya.isEnabled = hasil.isNotEmpty()
         tampilStatus(
             when {
                 hasil.isEmpty() -> I18n.tr(this, "Sudah dalam bahasa tujuan")
@@ -1119,6 +1143,7 @@ class LensActivity : ComponentActivity() {
         hapusPilihan()
         overlay.setItems(emptyList())
         btnSalinSemua.isEnabled = false
+        btnTanya.isEnabled = false
     }
 
     private fun tampilStatus(teks: String) {

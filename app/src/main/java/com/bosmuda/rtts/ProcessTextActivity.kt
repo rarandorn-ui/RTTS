@@ -25,6 +25,7 @@ import kotlin.math.roundToInt
 class ProcessTextActivity : Activity() {
 
     private var translated: String? = null
+    private var asli: String = ""
     private lateinit var tvResult: TextView
     private lateinit var btnCopy: TextView
 
@@ -38,6 +39,7 @@ class ProcessTextActivity : Activity() {
             return
         }
 
+        asli = text
         setTitle(I18n.tr(this, "Terjemahan RTTS"))
         setContentView(buildLayout(text))
         window.setLayout(
@@ -83,6 +85,14 @@ class ProcessTextActivity : Activity() {
         btnCopy.isEnabled = false
         btnCopy.alpha = 0.4f
         row.addView(btnClose, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // Hanya di RTTS AI
+        if (BuildConfig.FITUR_AI) {
+            val btnAsk = pill("Tanya AI", "#FFCDD2", "#B71C1C") { tanyaAi() }
+            row.addView(
+                btnAsk,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) }
+            )
+        }
         row.addView(
             btnCopy,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) }
@@ -123,6 +133,16 @@ class ProcessTextActivity : Activity() {
         tvResult.text = out
         btnCopy.isEnabled = true
         btnCopy.alpha = 1f
+    }
+
+    /** Tanya AI: teks yang dipilih (dan terjemahannya kalau sudah ada) jadi bahan pertanyaan. */
+    private fun tanyaAi() {
+        val tgt = getSharedPreferences("settings", Context.MODE_PRIVATE).getString("target", "id") ?: "id"
+        val konteks = buildString {
+            append(asli)
+            translated?.let { append("\n\nTranslation: ").append(it) }
+        }
+        TanyaAi.mulai(this, konteks, tgt)
     }
 
     private fun copyResult() {

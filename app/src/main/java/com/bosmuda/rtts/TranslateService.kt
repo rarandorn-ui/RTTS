@@ -91,7 +91,7 @@ class TranslateService : Service() {
     private var menuView: LinearLayout? = null
     private var picker: View? = null
     private var oneShot = false
-    private enum class OneShot { COPY, SPEAK }
+    private enum class OneShot { COPY, SPEAK, ASK }
     private var oneShotMode = OneShot.COPY
     private val clearOneShot = Runnable { overlay?.setItems(emptyList()) }
 
@@ -698,6 +698,10 @@ class TranslateService : Service() {
                         finishCycle()
                     }
                     OneShot.SPEAK -> pickSpeak(result)
+                    OneShot.ASK -> {
+                        askAi(result)
+                        finishCycle()
+                    }
                 }
             }
             .addOnFailureListener {
@@ -745,6 +749,22 @@ class TranslateService : Service() {
         showPicker(texts, "Pilih baris yang mau disalin", "Salin semua", "Salin pilihan") { chosen ->
             sendToClipboard(chosen.joinToString("\n") { texts[it] })
         }
+    }
+
+    /** Tanya AI (RTTS AI): semua teks yang terlihat di layar jadi bahan pertanyaan, dibuka di dialog transparan. */
+    private fun askAi(result: Text) {
+        val lines = visibleLines(result).sortedWith(compareBy({ it.first.top }, { it.first.left }))
+        if (lines.isEmpty()) {
+            toast("Tidak ada teks di layar")
+            return
+        }
+        val (_, tgt) = currentLangs()
+        startActivity(
+            Intent(this, TanyaAiActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(TanyaAiActivity.EXTRA_KONTEKS, lines.joinToString("\n") { it.second })
+                .putExtra(TanyaAiActivity.EXTRA_BAHASA, tgt)
+        )
     }
 
     /** Bacakan sekali: pilih baris yang mau dibacakan, atau semuanya. */
@@ -966,6 +986,14 @@ class TranslateService : Service() {
             closeMenu()
             oneShotMode = OneShot.SPEAK
             runOnce()
+        }
+        // Hanya di RTTS AI
+        if (BuildConfig.FITUR_AI) {
+            addMenuItem(menu, "🤖  Tanya AI") {
+                closeMenu()
+                oneShotMode = OneShot.ASK
+                runOnce()
+            }
         }
         addMenuItem(menu, "✖  Tutup") { toast("RTTS dihentikan"); stopEverything() }
 

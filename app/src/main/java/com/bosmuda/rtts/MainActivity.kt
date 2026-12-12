@@ -263,6 +263,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCaraUpdate).text =
             getString(R.string.cara_memperbarui, getString(R.string.nama_apk))
 
+        // Kartu kunci Gemini, hanya ada di RTTS AI
+        setupGemini()
+
         // Siapkan mesin suara untuk fitur Bacakan, supaya siap saat dipakai
         Speaker.init(applicationContext) { if (!isDestroyed) checkSpeech() }
         checkSpeech()
@@ -288,6 +291,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refreshStatus()
         perbaruiTombolMulai()
+        segarkanGemini()
         // Setelah layar dibuat ulang (misalnya habis simpan bahasa), menu bawah tetap di tab yang dipilih
         // tapi halamannya kembali ke Beranda. Jadi halaman disamakan dengan menu yang aktif.
         tampilkanHalaman(findViewById<BottomNavigationView>(R.id.bottomNav).selectedItemId)
@@ -379,6 +383,96 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun prefs() = getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Kartu kunci Gemini di Pengaturan. Hanya tampil di RTTS AI. */
+    private fun setupGemini() {
+        if (!BuildConfig.FITUR_AI) return
+        findViewById<View>(R.id.cardGemini).visibility = View.VISIBLE
+        val etKunci = findViewById<EditText>(R.id.etGeminiKey)
+        val tvStatus = findViewById<TextView>(R.id.tvGeminiStatus)
+        val btnSimpan = findViewById<Button>(R.id.btnSimpanGemini)
+        etKunci.hint = I18n.tr(this, "Tempel kunci API Gemini di sini")
+        segarkanGemini()
+
+        // Tombol Tanya AI di halaman Teks dan Percakapan
+        val btnTanyaTeks = findViewById<Button>(R.id.btnTanyaTeks)
+        btnTanyaTeks.visibility = View.VISIBLE
+        btnTanyaTeks.setOnClickListener { TanyaAi.mulai(this, konteksTeks(), bahasaTujuan()) }
+        val btnTanyaPercakapan = findViewById<Button>(R.id.btnTanyaPercakapan)
+        btnTanyaPercakapan.visibility = View.VISIBLE
+        btnTanyaPercakapan.setOnClickListener { TanyaAi.mulai(this, logPercakapan.toString(), bahasaTujuan()) }
+
+        btnSimpan.setOnClickListener {
+            val nilai = etKunci.text.toString().trim()
+            if (nilai.isEmpty()) {
+                toast(I18n.tr(this, "Isi kuncinya dulu."))
+                return@setOnClickListener
+            }
+            Gemini.simpan(this, nilai)
+            // Kolom dikosongkan, supaya kunci tidak terus terlihat di layar
+            etKunci.setText("")
+            btnSimpan.isEnabled = false
+            tvStatus.text = I18n.tr(this, "Menguji kunci...")
+            Thread {
+                val galat: String? = try {
+                    Gemini.uji()
+                    null
+                } catch (e: Gemini.GalatGemini) {
+                    e.message ?: "Tidak bisa menguji kunci."
+                } catch (e: Exception) {
+                    "Tidak bisa menguji kunci."
+                }
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    btnSimpan.isEnabled = true
+                    segarkanGemini(sertakanGalat = false)
+                    val hasilUji = if (galat == null) {
+                        I18n.tr(this, "Kunci berfungsi. Terjemahan sekarang memakai Gemini.")
+                    } else {
+                        I18n.tr(this, "Kunci tersimpan, tetapi gagal diuji: ") + I18n.tr(this, galat)
+                    }
+                    tvStatus.text = tvStatus.text.toString() + "\n" + hasilUji
+                }
+            }.start()
+        }
+        findViewById<Button>(R.id.btnHapusGemini).setOnClickListener {
+            Gemini.simpan(this, "")
+            segarkanGemini()
+            toast(I18n.tr(this, "Kunci dihapus. Terjemahan memakai model di HP."))
+        }
+    }
+
+    /** Bahasa tujuan yang dipilih di Pengaturan, dipakai sebagai bahasa jawaban AI. */
+    private fun bahasaTujuan(): String = prefs().getString("target", "id") ?: "id"
+
+    /** Bahan pertanyaan di halaman Teks: teks yang diketik, dan terjemahannya kalau sudah ada. */
+    private fun konteksTeks(): String {
+        val asli = etTeks.text.toString().trim()
+        val hasil = if (btnSalinTeks.isEnabled) tvHasilTeks.text.toString().trim() else ""
+        return buildString {
+            if (asli.isNotEmpty()) append(asli)
+            if (hasil.isNotEmpty()) append("\n\nTranslation: ").append(hasil)
+        }
+    }
+
+    /** Memperbarui status kunci Gemini: ada atau tidaknya kunci, dan galat terakhir kalau ada. */
+    private fun segarkanGemini(sertakanGalat: Boolean = true) {
+        if (!BuildConfig.FITUR_AI) return
+        val tersamar = Gemini.kunciTersamar()
+        val sb = StringBuilder()
+        if (tersamar == null) {
+            sb.append(I18n.tr(this, "Kunci belum diisi. Terjemahan memakai model di HP."))
+        } else {
+            sb.append(I18n.tr(this, "Kunci tersimpan: ")).append(tersamar)
+            if (sertakanGalat) {
+                Gemini.galatTerakhir?.let {
+                    sb.append("\n").append(I18n.tr(this, "Gemini terakhir gagal: ")).append(I18n.tr(this, it))
+                }
+            }
+        }
+        findViewById<TextView>(R.id.tvGeminiStatus).text = sb.toString()
+        findViewById<Button>(R.id.btnHapusGemini).isEnabled = tersamar != null
+    }
 
     private fun loadSettings() {
         val p = prefs()

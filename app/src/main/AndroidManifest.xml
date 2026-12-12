@@ -11,6 +11,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
+        android:name=".RttsApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -34,6 +35,16 @@
             android:taskAffinity=""
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Dialog Tanya AI yang dibuka dari menu bulatan layar (RTTS AI) -->
+        <activity
+            android:name=".TanyaAiActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard"
+            android:theme="@style/Theme.RTTS.Transparan" />
 
         <!-- Halaman Lensa: terjemahan di atas gambar atau kamera, dan pembaca QR -->
         <activity

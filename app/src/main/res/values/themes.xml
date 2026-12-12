@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Activity transparan yang hanya menampilkan dialog (Tanya AI dari bulatan layar) -->
+    <style name="Theme.RTTS.Transparan" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
     <style name="Theme.RTTS" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">#D32F2F</item>
         <item name="colorOnPrimary">#FFFFFF</item>

@@ -78,13 +78,34 @@ object Translator {
     }
 
     /**
-     * Tidak memakai API key apa pun. Terjemahan berjalan di HP lewat ML Kit.
+     * Di RTTS yang offline, terjemahan berjalan di HP lewat ML Kit tanpa API key.
+     * Di RTTS AI, kalau kunci Gemini sudah diisi, Gemini dipakai lebih dulu, dan kalau gagal
+     * (tanpa internet, batas pemakaian, kunci salah) otomatis kembali ke ML Kit.
      * @param source kode bahasa asal, atau null untuk deteksi otomatis
      * @param target kode bahasa tujuan
      * @return hasil terjemahan dengan urutan yang sama dengan [texts]
      */
     @Throws(Exception::class)
     fun translate(texts: List<String>, source: String?, target: String): List<String> {
+        viaGemini(texts, target)?.let { return it }
+        return translateOffline(texts, source, target)
+    }
+
+    /**
+     * Terjemahan lewat Gemini, atau null kalau tidak dipakai (versi offline, kunci belum ada, sedang dijeda)
+     * atau gagal. Null berarti pemanggil harus memakai ML Kit.
+     */
+    private fun viaGemini(texts: List<String>, target: String): List<String>? {
+        if (!BuildConfig.FITUR_AI || !Gemini.siap()) return null
+        return try {
+            Gemini.terjemahkan(texts, target)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Terjemahan lewat ML Kit di HP. */
+    private fun translateOffline(texts: List<String>, source: String?, target: String): List<String> {
         val tgt = TranslateLanguage.fromLanguageTag(target)
             ?: throw IllegalArgumentException("Bahasa tujuan belum didukung: $target")
 
@@ -133,6 +154,7 @@ object Translator {
      */
     @Throws(Exception::class)
     fun translateMixed(texts: List<String>, chosen: String?, target: String): List<String> {
+        viaGemini(texts, target)?.let { return it }
         // Bahasa halaman dihitung sekali, hanya kalau ada baris pendek yang butuh acuan
         val halaman: String? by lazy { bahasaHalaman(texts) }
         val sources = texts.map { resolveSource(it, chosen) { halaman } }
@@ -151,7 +173,7 @@ object Translator {
                 continue
             }
             try {
-                val out = translate(indexes.map { texts[it] }, src, target)
+                val out = translateOffline(indexes.map { texts[it] }, src, target)
                 indexes.forEachIndexed { k, i -> result[i] = out.getOrElse(k) { "" } }
             } catch (e: Exception) {
                 // Kelompok yang gagal dikosongkan, kelompok lain tetap diterjemahkan
