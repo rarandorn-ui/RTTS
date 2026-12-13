@@ -78,8 +78,8 @@ object Translator {
     }
 
     /**
-     * Di RTTS yang offline, terjemahan berjalan di HP lewat ML Kit tanpa API key.
-     * Di RTTS AI, kalau kunci Gemini sudah diisi, Gemini dipakai lebih dulu, dan kalau gagal
+     * Secara bawaan terjemahan berjalan di HP lewat ML Kit tanpa API key.
+     * Kalau Fitur AI menyala dan kunci Gemini sudah diisi, Gemini dipakai lebih dulu, dan kalau gagal
      * (tanpa internet, batas pemakaian, kunci salah) otomatis kembali ke ML Kit.
      * @param source kode bahasa asal, atau null untuk deteksi otomatis
      * @param target kode bahasa tujuan
@@ -92,11 +92,11 @@ object Translator {
     }
 
     /**
-     * Terjemahan lewat Gemini, atau null kalau tidak dipakai (versi offline, kunci belum ada, sedang dijeda)
+     * Terjemahan lewat Gemini, atau null kalau tidak dipakai (Fitur AI mati, kunci belum ada, sedang dijeda)
      * atau gagal. Null berarti pemanggil harus memakai ML Kit.
      */
     private fun viaGemini(texts: List<String>, target: String): List<String>? {
-        if (!BuildConfig.FITUR_AI || !Gemini.siap()) return null
+        if (!Gemini.siap()) return null
         return try {
             Gemini.terjemahkan(texts, target)
         } catch (e: Exception) {

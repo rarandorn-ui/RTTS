@@ -77,7 +77,7 @@
             android:enabled="false"
             android:text="Salin semua" />
 
-        <!-- Hanya tampil di RTTS AI (diatur dari kode) -->
+        <!-- Hanya tampil kalau Fitur AI dinyalakan di Pengaturan (diatur dari kode) -->
         <Button
             android:id="@+id/btnTanyaLens"
             android:layout_width="0dp"

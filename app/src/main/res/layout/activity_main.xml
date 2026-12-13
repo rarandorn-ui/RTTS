@@ -408,13 +408,13 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Kartu kunci Gemini. Disembunyikan; hanya ditampilkan dari kode di RTTS AI -->
+                <!-- Kartu Fitur AI. Selalu terlihat, tapi saklarnya mati sampai pengguna menyalakannya sendiri.
+                     Kolom kunci (areaGemini) dan semua tombol AI baru muncul setelah saklar menyala. -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardGemini"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:visibility="gone"
                     app:cardBackgroundColor="#FFFFFF"
                     app:cardCornerRadius="20dp"
                     app:cardElevation="0dp">
@@ -425,57 +425,79 @@
                         android:orientation="vertical"
                         android:padding="12dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Gemini (RTTS AI)"
-                            android:textColor="#D32F2F"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Fitur AI (Gemini)"
+                                android:textColor="#D32F2F"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchAi"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:contentDescription="Fitur AI" />
+                        </LinearLayout>
 
                         <TextView
+                            android:id="@+id/tvAiPenjelasan"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Terjemahan dan tanya-jawab di versi ini memakai Google Gemini. Kunci API hanya disimpan di HP ini. Tulisan yang diterjemahkan dan pertanyaanmu dikirim ke Google lewat internet. Di kunci gratis, Google boleh memakai isinya untuk mengembangkan produknya, dan peninjau manusia bisa membacanya, jadi jangan dipakai untuk data pribadi atau rahasia. Kalau Gemini gagal, terjemahan otomatis memakai model di HP. Kunci gratis dibuat di aistudio.google.com/apikey."
                             android:textColor="#424242"
                             android:textSize="14sp" />
 
-                        <EditText
-                            android:id="@+id/etGeminiKey"
+                        <LinearLayout
+                            android:id="@+id/areaGemini"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:importantForAutofill="no"
-                            android:inputType="textPassword"
-                            android:maxLines="1"
-                            android:textColor="#111111" />
+                            android:orientation="vertical"
+                            android:visibility="gone">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSimpanGemini"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Simpan dan uji kunci"
-                            app:backgroundTint="#E0E0E0"
-                            android:textColor="#111111" />
+                            <EditText
+                                android:id="@+id/etGeminiKey"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:importantForAutofill="no"
+                                android:inputType="textPassword"
+                                android:maxLines="1"
+                                android:textColor="#111111" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnHapusGemini"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="Hapus kunci"
-                            app:backgroundTint="#E0E0E0"
-                            android:textColor="#111111" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSimpanGemini"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Simpan dan uji kunci"
+                                app:backgroundTint="#E0E0E0"
+                                android:textColor="#111111" />
 
-                        <TextView
-                            android:id="@+id/tvGeminiStatus"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:textColor="#424242"
-                            android:textSize="14sp" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnHapusGemini"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="Hapus kunci"
+                                app:backgroundTint="#E0E0E0"
+                                android:textColor="#111111" />
+
+                            <TextView
+                                android:id="@+id/tvGeminiStatus"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:textColor="#424242"
+                                android:textSize="14sp" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -526,7 +548,7 @@
                             app:backgroundTint="#E0E0E0"
                             android:textColor="#111111" />
 
-                        <!-- Isinya diisi dari kode, karena nama berkas APK berbeda untuk RTTS dan RTTS AI -->
+                        <!-- Isinya diisi dari kode, supaya nama berkas APK diambil dari satu tempat -->
                         <TextView
                             android:id="@+id/tvCaraUpdate"
                             android:layout_width="match_parent"
@@ -844,7 +866,7 @@
                             android:textColor="#111111"
                             app:backgroundTint="#E0E0E0" />
 
-                        <!-- Hanya tampil di RTTS AI (diatur dari kode) -->
+                        <!-- Hanya tampil kalau Fitur AI dinyalakan di Pengaturan (diatur dari kode) -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnTanyaTeks"
                             android:layout_width="match_parent"
@@ -1017,7 +1039,7 @@
                             android:textColor="#111111"
                             app:backgroundTint="#E0E0E0" />
 
-                        <!-- Hanya tampil di RTTS AI (diatur dari kode) -->
+                        <!-- Hanya tampil kalau Fitur AI dinyalakan di Pengaturan (diatur dari kode) -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnTanyaPercakapan"
                             android:layout_width="match_parent"

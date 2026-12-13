@@ -16,9 +16,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Dialog tanya-jawab dengan Gemini, dipakai bersama oleh semua fitur RTTS AI:
+ * Dialog tanya-jawab dengan Gemini, dipakai bersama oleh semua fitur AI:
  * Lensa, halaman Teks, Percakapan, menu "Pilih teks", dan menu bulatan layar.
- * Di RTTS yang offline tidak pernah dipanggil. Semua fungsi dipanggil dari main thread.
+ * Tombol-tombolnya hanya muncul kalau Fitur AI dinyalakan di Pengaturan. Semua fungsi dipanggil dari main thread.
  */
 object TanyaAi {
 
@@ -35,7 +35,8 @@ object TanyaAi {
         val sudahSelesai = AtomicBoolean(false)
         val akhiri: () -> Unit = { if (sudahSelesai.compareAndSet(false, true)) onSelesai() }
 
-        if (!BuildConfig.FITUR_AI) {
+        if (!Gemini.aktif()) {
+            toast(activity, I18n.tr(activity, "Fitur AI belum dinyalakan. Nyalakan di Pengaturan RTTS."))
             akhiri()
             return
         }

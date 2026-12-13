@@ -18,7 +18,7 @@ class TanyaAiActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Layar dibuat ulang dari awal tidak membawa dialognya, jadi tidak ada yang perlu dipulihkan
-        if (savedInstanceState != null || !BuildConfig.FITUR_AI) {
+        if (savedInstanceState != null) {
             finish()
             return
         }

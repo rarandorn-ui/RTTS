@@ -11,8 +11,9 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Terjemahan dan tanya-jawab lewat Google Gemini. Hanya dipakai di RTTS AI (BuildConfig.FITUR_AI).
- * RTTS yang offline tidak pernah memanggil kelas ini.
+ * Terjemahan dan tanya-jawab lewat Google Gemini. Hanya jalan kalau pengguna menyalakan "Fitur AI"
+ * di Pengaturan. Selama fitur itu mati, tidak ada satu pun permintaan ke Gemini dan tidak ada data AI di HP.
+ * Saat fitur dimatikan, semua data AI (kunci, tanda aktif, hasil terjemahan simpanan) dihapus.
  *
  * Kunci API dimasukkan pengguna lewat Pengaturan dan disimpan di HP ini saja. Kunci tidak ada di kode,
  * tidak ada di alamat permintaan (dikirim lewat header), dan tidak pernah ikut ditulis di pesan galat.
@@ -26,6 +27,7 @@ object Gemini {
     private const val ALAMAT = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val PREFS = "gemini"
     private const val KEY_KUNCI = "api_key"
+    private const val KEY_AKTIF = "aktif"
 
     private const val SAMBUNG_MS = 8_000
 
@@ -49,6 +51,10 @@ object Gemini {
     /** [sementara] true berarti kegagalannya wajar dicoba lagi nanti (internet, batas pemakaian, gangguan). */
     class GalatGemini(message: String, val sementara: Boolean) : Exception(message)
 
+    // Fitur AI mati sampai pengguna menyalakannya sendiri di Pengaturan
+    @Volatile
+    private var menyala = false
+
     @Volatile
     private var kunci: String? = null
 
@@ -63,19 +69,56 @@ object Gemini {
     // Terjemahan yang sudah pernah diminta, supaya teks yang sama tidak dikirim ulang
     private val memo = ConcurrentHashMap<String, String>()
 
-    // ---------- Kunci ----------
+    // ---------- Saklar fitur AI ----------
 
-    /** Memuat kunci dari penyimpanan HP. Dipanggil sekali saat aplikasi mulai. */
+    /** Memuat saklar dan kunci dari penyimpanan HP. Dipanggil sekali saat aplikasi mulai. */
     fun muat(context: Context) {
-        kunci = context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_KUNCI, null)
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+        val sp = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        menyala = sp.getBoolean(KEY_AKTIF, false)
+        // Kalau fitur mati, kunci tidak dimuat sama sekali
+        kunci = if (menyala) {
+            sp.getString(KEY_KUNCI, null)?.trim()?.takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
     }
 
-    /** Menyimpan kunci. Kalau kosong, kunci dihapus. */
+    /** True kalau pengguna sudah menyalakan Fitur AI di Pengaturan. Semua tombol AI mengikuti ini. */
+    fun aktif(): Boolean = menyala
+
+    /** Menyalakan Fitur AI. Kunci belum ada, jadi terjemahan tetap memakai model di HP sampai kunci diisi. */
+    fun aktifkan(context: Context) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_AKTIF, true)
+            .apply()
+        menyala = true
+        memo.clear()
+        jedaSampai = 0L
+        galatTerakhir = null
+    }
+
+    /**
+     * Mematikan Fitur AI dan menghapus semua datanya: kunci, tanda aktif, hasil terjemahan simpanan,
+     * jeda, dan catatan galat. Berkas penyimpanannya ikut dihapus, jadi tidak ada sisa di HP.
+     */
+    fun matikan(context: Context) {
+        menyala = false
+        kunci = null
+        memo.clear()
+        jedaSampai = 0L
+        galatTerakhir = null
+        val app = context.applicationContext
+        // Hapus dulu isinya, lalu berkasnya. Kalau berkasnya gagal dihapus, isinya tetap sudah kosong
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+        app.deleteSharedPreferences(PREFS)
+    }
+
+    // ---------- Kunci ----------
+
+    /** Menyimpan kunci. Kalau kosong, kunci dihapus. Hanya berlaku kalau Fitur AI menyala. */
     fun simpan(context: Context, nilai: String) {
+        if (!menyala) return
         val bersih = nilai.trim().takeIf { it.isNotEmpty() }
         val sp = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         if (bersih == null) sp.remove(KEY_KUNCI) else sp.putString(KEY_KUNCI, bersih)
@@ -91,9 +134,9 @@ object Gemini {
     /** Kunci yang disamarkan untuk ditampilkan, misalnya "•••• 9xYz". Tidak pernah memuat kunci utuh. */
     fun kunciTersamar(): String? = kunci?.let { "•••• " + it.takeLast(4) }
 
-    /** True kalau Gemini boleh dipakai sekarang: versi AI, kunci ada, dan tidak sedang dijeda. */
+    /** True kalau Gemini boleh dipakai sekarang: fitur menyala, kunci ada, dan tidak sedang dijeda. */
     fun siap(): Boolean =
-        BuildConfig.FITUR_AI && kunci != null && System.currentTimeMillis() >= jedaSampai
+        menyala && kunci != null && System.currentTimeMillis() >= jedaSampai
 
     // ---------- Fitur ----------
 
@@ -135,8 +178,11 @@ object Gemini {
             val keluar = terjemahkanKelompok(indeks.map { texts[it] }, bahasa)
             for ((k, i) in indeks.withIndex()) {
                 hasil[i] = keluar[k]
-                if (memo.size >= MEMO_LIMIT) memo.clear()
-                memo[target + "\u0001" + texts[i]] = keluar[k]
+                // Kalau fitur dimatikan di tengah jalan, tidak ada yang disimpan lagi
+                if (menyala) {
+                    if (memo.size >= MEMO_LIMIT) memo.clear()
+                    memo[target + "\u0001" + texts[i]] = keluar[k]
+                }
             }
             mulai = akhir
         }
@@ -207,6 +253,7 @@ object Gemini {
 
     /** Satu permintaan generateContent. Mengembalikan teks jawaban, atau melempar [GalatGemini]. */
     private fun panggil(prompt: String, json: Boolean, suhu: Double, bacaMs: Int): String {
+        if (!menyala) throw GalatGemini("Fitur AI sedang mati. Nyalakan di Pengaturan.", false)
         val k = kunci ?: throw GalatGemini("Kunci Gemini belum diisi.", false)
         val badan = JSONObject()
             .put(

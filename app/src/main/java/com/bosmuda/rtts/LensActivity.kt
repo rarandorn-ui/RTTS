@@ -179,6 +179,17 @@ class LensActivity : ComponentActivity() {
         }
     }
 
+    /** Tombol Tanya AI hanya terlihat kalau Fitur AI sedang dinyalakan di Pengaturan. */
+    private fun segarkanTombolAi() {
+        btnTanya.visibility = if (Gemini.aktif()) View.VISIBLE else View.GONE
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Saklar Fitur AI bisa berubah selama layar ini ada di belakang
+        if (::btnTanya.isInitialized) segarkanTombolAi()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_lens)
@@ -190,8 +201,8 @@ class LensActivity : ComponentActivity() {
         btnJeda = findViewById(R.id.btnJedaLens)
         btnSalinSemua = findViewById(R.id.btnSalinSemuaLens)
         btnTanya = findViewById(R.id.btnTanyaLens)
-        // Tombol Tanya AI hanya ada di RTTS AI
-        if (BuildConfig.FITUR_AI) btnTanya.visibility = View.VISIBLE
+        // Tombol Tanya AI hanya ada kalau Fitur AI dinyalakan di Pengaturan (dicek lagi tiap onResume)
+        segarkanTombolAi()
         btnPilih = findViewById(R.id.btnPilihLens)
         val btnTutup = findViewById<Button>(R.id.btnTutupLens)
 
@@ -617,8 +628,8 @@ class LensActivity : ComponentActivity() {
         pilihan.add(I18n.tr(this, "Dengarkan"))
         pilihan.add(I18n.tr(this, "Terjemahkan"))
         pilihan.add(I18n.tr(this, "Cari di web"))
-        // Pilihan kelima hanya ada di RTTS AI
-        if (BuildConfig.FITUR_AI) pilihan.add(I18n.tr(this, "Tanya AI"))
+        // Pilihan kelima hanya ada kalau Fitur AI dinyalakan
+        if (Gemini.aktif()) pilihan.add(I18n.tr(this, "Tanya AI"))
         AlertDialog.Builder(this)
             .setTitle(I18n.tr(this, "Teks terpilih"))
             .setMessage(teks)
@@ -673,7 +684,7 @@ class LensActivity : ComponentActivity() {
 
     /** Menampilkan kotak pertanyaan untuk Gemini. [konteks] adalah tulisan yang jadi bahan pertanyaan. */
     private fun tanyaAi(konteks: String) {
-        if (!BuildConfig.FITUR_AI) return
+        if (!Gemini.aktif()) return
         TanyaAi.mulai(this, konteks, tujuan)
     }
 

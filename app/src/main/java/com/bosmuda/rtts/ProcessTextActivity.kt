@@ -85,8 +85,8 @@ class ProcessTextActivity : Activity() {
         btnCopy.isEnabled = false
         btnCopy.alpha = 0.4f
         row.addView(btnClose, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        // Hanya di RTTS AI
-        if (BuildConfig.FITUR_AI) {
+        // Hanya kalau Fitur AI dinyalakan di Pengaturan
+        if (Gemini.aktif()) {
             val btnAsk = pill("Tanya AI", "#FFCDD2", "#B71C1C") { tanyaAi() }
             row.addView(
                 btnAsk,

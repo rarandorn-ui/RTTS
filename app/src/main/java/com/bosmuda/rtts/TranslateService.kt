@@ -751,7 +751,7 @@ class TranslateService : Service() {
         }
     }
 
-    /** Tanya AI (RTTS AI): semua teks yang terlihat di layar jadi bahan pertanyaan, dibuka di dialog transparan. */
+    /** Tanya AI (hanya kalau Fitur AI menyala): semua teks yang terlihat di layar jadi bahan pertanyaan, dibuka di dialog transparan. */
     private fun askAi(result: Text) {
         val lines = visibleLines(result).sortedWith(compareBy({ it.first.top }, { it.first.left }))
         if (lines.isEmpty()) {
@@ -987,8 +987,8 @@ class TranslateService : Service() {
             oneShotMode = OneShot.SPEAK
             runOnce()
         }
-        // Hanya di RTTS AI
-        if (BuildConfig.FITUR_AI) {
+        // Hanya kalau Fitur AI dinyalakan di Pengaturan
+        if (Gemini.aktif()) {
             addMenuItem(menu, "🤖  Tanya AI") {
                 closeMenu()
                 oneShotMode = OneShot.ASK

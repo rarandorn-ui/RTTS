@@ -20,6 +20,7 @@ import android.provider.Settings
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.graphics.Color
 import android.view.Gravity
@@ -68,9 +69,15 @@ class MainActivity : AppCompatActivity() {
         const val TEXT_MAX = 150
         const val TTS_MIN = 50
         const val TTS_MAX = 200
-        // Daftar rilis (terbaru dulu). Setiap jenis aplikasi memilih rilisnya sendiri lewat awalan tag.
+        // Daftar rilis (terbaru dulu). Rilis RTTS memakai tag build-N dan berkas RTTS.apk.
         const val RELEASE_LIST = "https://api.github.com/repos/rarandorn-ui/RTTS/releases?per_page=100"
         const val RELEASE_PAGE = "https://github.com/rarandorn-ui/RTTS/releases"
+
+        // Penjelasan di kartu Fitur AI. Isinya juga ada di kamus I18n, jadi kalau diubah, ubah di sana juga
+        const val PENJELASAN_AI_MATI =
+            "Fitur AI mati. RTTS berjalan sepenuhnya di HP dan tidak mengirim apa pun ke Gemini. Nyalakan kalau mau terjemahan dan tanya-jawab lewat Google Gemini."
+        const val PENJELASAN_AI_MENYALA =
+            "Terjemahan dan tanya-jawab memakai Google Gemini lewat internet. Kunci API hanya disimpan di HP ini. Tulisan yang diterjemahkan dan pertanyaanmu dikirim ke Google. Di kunci gratis, Google boleh memakai isinya untuk mengembangkan produknya, dan peninjau manusia bisa membacanya, jadi jangan dipakai untuk data pribadi atau rahasia. Kalau Gemini gagal, terjemahan otomatis memakai model di HP. Kunci gratis dibuat di aistudio.google.com/apikey. Kalau saklar ini dimatikan, kunci dan semua data AI dihapus dari HP."
     }
 
     private lateinit var spSource: Spinner
@@ -263,7 +270,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCaraUpdate).text =
             getString(R.string.cara_memperbarui, getString(R.string.nama_apk))
 
-        // Kartu kunci Gemini, hanya ada di RTTS AI
+        // Kartu Fitur AI: saklar, kunci Gemini, dan tombol Tanya AI (semua tersembunyi selama saklar mati)
         setupGemini()
 
         // Siapkan mesin suara untuk fitur Bacakan, supaya siap saat dipakai
@@ -291,7 +298,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refreshStatus()
         perbaruiTombolMulai()
-        segarkanGemini()
+        terapkanStatusAi()
         // Setelah layar dibuat ulang (misalnya habis simpan bahasa), menu bawah tetap di tab yang dipilih
         // tapi halamannya kembali ke Beranda. Jadi halaman disamakan dengan menu yang aktif.
         tampilkanHalaman(findViewById<BottomNavigationView>(R.id.bottomNav).selectedItemId)
@@ -384,23 +391,39 @@ class MainActivity : AppCompatActivity() {
 
     private fun prefs() = getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** Kartu kunci Gemini di Pengaturan. Hanya tampil di RTTS AI. */
+    // Dipakai supaya mengubah saklar dari kode tidak dianggap ketukan pengguna
+    private var sedangMengaturSaklarAi = false
+
+    /**
+     * Kartu Fitur AI di Pengaturan. Saklarnya mati sampai pengguna menyalakannya sendiri.
+     * Selama mati, kolom kunci dan semua tombol AI disembunyikan, dan tidak ada data AI di HP.
+     */
     private fun setupGemini() {
-        if (!BuildConfig.FITUR_AI) return
-        findViewById<View>(R.id.cardGemini).visibility = View.VISIBLE
+        val saklar = findViewById<CompoundButton>(R.id.switchAi)
         val etKunci = findViewById<EditText>(R.id.etGeminiKey)
         val tvStatus = findViewById<TextView>(R.id.tvGeminiStatus)
         val btnSimpan = findViewById<Button>(R.id.btnSimpanGemini)
+        saklar.contentDescription = I18n.tr(this, "Fitur AI")
         etKunci.hint = I18n.tr(this, "Tempel kunci API Gemini di sini")
-        segarkanGemini()
 
-        // Tombol Tanya AI di halaman Teks dan Percakapan
-        val btnTanyaTeks = findViewById<Button>(R.id.btnTanyaTeks)
-        btnTanyaTeks.visibility = View.VISIBLE
-        btnTanyaTeks.setOnClickListener { TanyaAi.mulai(this, konteksTeks(), bahasaTujuan()) }
-        val btnTanyaPercakapan = findViewById<Button>(R.id.btnTanyaPercakapan)
-        btnTanyaPercakapan.visibility = View.VISIBLE
-        btnTanyaPercakapan.setOnClickListener { TanyaAi.mulai(this, logPercakapan.toString(), bahasaTujuan()) }
+        // Tombol Tanya AI di halaman Teks dan Percakapan. Tampil atau tidaknya diatur terapkanStatusAi()
+        findViewById<Button>(R.id.btnTanyaTeks).setOnClickListener { TanyaAi.mulai(this, konteksTeks(), bahasaTujuan()) }
+        findViewById<Button>(R.id.btnTanyaPercakapan).setOnClickListener {
+            TanyaAi.mulai(this, logPercakapan.toString(), bahasaTujuan())
+        }
+
+        saklar.setOnCheckedChangeListener { _, menyala ->
+            if (sedangMengaturSaklarAi) return@setOnCheckedChangeListener
+            if (menyala) {
+                Gemini.aktifkan(this)
+                terapkanStatusAi()
+                toast(I18n.tr(this, "Fitur AI dinyalakan. Isi kunci Gemini supaya terjemahan memakai AI."))
+            } else {
+                // Saklar dikembalikan dulu ke menyala. Baru mati kalau pengguna setuju datanya dihapus
+                terapkanStatusAi()
+                tanyaMatikanAi()
+            }
+        }
 
         btnSimpan.setOnClickListener {
             val nilai = etKunci.text.toString().trim()
@@ -425,6 +448,8 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
                     btnSimpan.isEnabled = true
+                    // Kalau Fitur AI dimatikan selagi kunci diuji, tidak ada status yang perlu ditampilkan
+                    if (!Gemini.aktif()) return@runOnUiThread
                     segarkanGemini(sertakanGalat = false)
                     val hasilUji = if (galat == null) {
                         I18n.tr(this, "Kunci berfungsi. Terjemahan sekarang memakai Gemini.")
@@ -440,6 +465,60 @@ class MainActivity : AppCompatActivity() {
             segarkanGemini()
             toast(I18n.tr(this, "Kunci dihapus. Terjemahan memakai model di HP."))
         }
+
+        terapkanStatusAi()
+    }
+
+    /** Mengatur saklar dari kode, tanpa memicu pendengar ketukannya. */
+    private fun aturSaklarAi(menyala: Boolean) {
+        val saklar = findViewById<CompoundButton>(R.id.switchAi)
+        if (saklar.isChecked == menyala) return
+        sedangMengaturSaklarAi = true
+        saklar.isChecked = menyala
+        sedangMengaturSaklarAi = false
+    }
+
+    /**
+     * Menyamakan seluruh tampilan dengan status Fitur AI sekarang: saklar, penjelasan, kolom kunci,
+     * dan tombol Tanya AI. Kalau fitur mati, semua yang berkaitan dengan AI disembunyikan.
+     */
+    private fun terapkanStatusAi() {
+        val aktif = Gemini.aktif()
+        aturSaklarAi(aktif)
+        findViewById<TextView>(R.id.tvAiPenjelasan).text = I18n.tr(
+            this,
+            if (aktif) PENJELASAN_AI_MENYALA else PENJELASAN_AI_MATI
+        )
+        findViewById<View>(R.id.areaGemini).visibility = if (aktif) View.VISIBLE else View.GONE
+        val tampil = if (aktif) View.VISIBLE else View.GONE
+        findViewById<Button>(R.id.btnTanyaTeks).visibility = tampil
+        findViewById<Button>(R.id.btnTanyaPercakapan).visibility = tampil
+        if (aktif) {
+            segarkanGemini()
+        } else {
+            // Kolom kunci dikosongkan, supaya tidak ada sisa kunci di layar
+            findViewById<EditText>(R.id.etGeminiKey).setText("")
+            findViewById<TextView>(R.id.tvGeminiStatus).text = ""
+        }
+    }
+
+    /** Menanyakan apakah Fitur AI benar-benar dimatikan, karena kunci dan semua data AI akan dihapus. */
+    private fun tanyaMatikanAi() {
+        AlertDialog.Builder(this)
+            .setTitle(I18n.tr(this, "Matikan Fitur AI?"))
+            .setMessage(
+                I18n.tr(
+                    this,
+                    "Kunci Gemini dan semua data AI di HP ini akan dihapus. Tombol AI disembunyikan, dan RTTS kembali berjalan sepenuhnya di HP tanpa internet. Kalau mau memakai AI lagi, nyalakan dan isi kuncinya lagi."
+                )
+            )
+            .setPositiveButton(I18n.tr(this, "Matikan dan hapus")) { _, _ ->
+                Gemini.matikan(this)
+                terapkanStatusAi()
+                toast(I18n.tr(this, "Fitur AI dimatikan. Semua data AI sudah dihapus."))
+            }
+            .setNegativeButton(I18n.tr(this, "Batal"), null)
+            .show()
     }
 
     /** Bahasa tujuan yang dipilih di Pengaturan, dipakai sebagai bahasa jawaban AI. */
@@ -457,7 +536,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Memperbarui status kunci Gemini: ada atau tidaknya kunci, dan galat terakhir kalau ada. */
     private fun segarkanGemini(sertakanGalat: Boolean = true) {
-        if (!BuildConfig.FITUR_AI) return
+        if (!Gemini.aktif()) return
         val tersamar = Gemini.kunciTersamar()
         val sb = StringBuilder()
         if (tersamar == null) {
@@ -1222,12 +1301,11 @@ class MainActivity : AppCompatActivity() {
     private data class RilisTerbaru(val build: Long, val unduh: String)
 
     /**
-     * Mengambil rilis terbaru dari GitHub. RTTS offline memakai tag build-N dan berkas RTTS.apk,
-     * RTTS AI memakai tag ai-build-N dan berkas RTTS-AI.apk, jadi keduanya tidak tertukar.
+     * Mengambil rilis terbaru dari GitHub. RTTS hanya satu aplikasi, dengan tag build-N dan berkas RTTS.apk.
      * Harus dipanggil dari background thread.
      */
     private fun fetchLatestRilis(): RilisTerbaru {
-        val awalan = if (BuildConfig.FITUR_AI) "ai-build-" else "build-"
+        val awalan = "build-"
         val namaApk = getString(R.string.nama_apk)
         val pola = Regex("^" + Regex.escape(awalan) + "(\\d+)$")
         val conn = URL(RELEASE_LIST).openConnection() as HttpURLConnection

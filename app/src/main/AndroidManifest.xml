@@ -36,7 +36,7 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- Dialog Tanya AI yang dibuka dari menu bulatan layar (RTTS AI) -->
+        <!-- Dialog Tanya AI yang dibuka dari menu bulatan layar (hanya jalan kalau Fitur AI menyala) -->
         <activity
             android:name=".TanyaAiActivity"
             android:exported="false"
