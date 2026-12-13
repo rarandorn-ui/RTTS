@@ -28,11 +28,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="0dp"
-                    android:layout_marginBottom="4dp"
+                    android:layout_marginBottom="2dp"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="RTTS. Real Time Translate Screen"
                     android:textColor="#111111"
-                    android:textSize="18sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
@@ -228,17 +229,19 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="8dp">
+                android:padding="8dp"
+                android:paddingTop="0dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="0dp"
-                    android:layout_marginBottom="4dp"
+                    android:layout_marginBottom="2dp"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="Pengaturan"
                     android:textColor="#111111"
-                    android:textSize="26sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
@@ -462,6 +465,15 @@
                             android:orientation="vertical"
                             android:visibility="gone">
 
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnBuatKunciGemini"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="Buat kunci API gratis"
+                                app:backgroundTint="#E0E0E0"
+                                android:textColor="#111111" />
+
                             <EditText
                                 android:id="@+id/etGeminiKey"
                                 android:layout_width="match_parent"
@@ -682,17 +694,19 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="8dp">
+                android:padding="8dp"
+                android:paddingTop="0dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="0dp"
-                    android:layout_marginBottom="4dp"
+                    android:layout_marginBottom="2dp"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="Teks"
                     android:textColor="#111111"
-                    android:textSize="26sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
@@ -891,17 +905,19 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="8dp">
+                android:padding="8dp"
+                android:paddingTop="0dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="0dp"
-                    android:layout_marginBottom="4dp"
+                    android:layout_marginBottom="2dp"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:text="Percakapan"
                     android:textColor="#111111"
-                    android:textSize="26sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView

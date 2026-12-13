@@ -273,6 +273,8 @@ object I18n {
         "Fitur AI belum dinyalakan. Nyalakan di Pengaturan RTTS." to "The AI feature is not turned on. Turn it on in RTTS Settings.",
         "Fitur AI sedang mati. Nyalakan di Pengaturan." to "The AI feature is off. Turn it on in Settings.",
         "Simpan dan uji kunci" to "Save and test key",
+        "Buat kunci API gratis" to "Create a free API key",
+        "Di halaman itu, ketuk Create API key, salin kuncinya, lalu kembali ke sini dan tempel." to "On that page, tap Create API key, copy the key, then come back here and paste it.",
         "Hapus kunci" to "Delete key",
         "Tempel kunci API Gemini di sini" to "Paste the Gemini API key here",
         "Kunci belum diisi. Terjemahan memakai model di HP." to "No key yet. Translation uses the on-device model.",

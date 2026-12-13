@@ -425,6 +425,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Kunci dibuat pemiliknya sendiri di situs Google (perlu masuk akun Google). Tombol ini hanya membuka halamannya
+        findViewById<Button>(R.id.btnBuatKunciGemini).setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+                toast(I18n.tr(this, "Di halaman itu, ketuk Create API key, salin kuncinya, lalu kembali ke sini dan tempel."))
+            } catch (e: Exception) {
+                toast(I18n.tr(this, "Tidak ada browser untuk membuka link"))
+            }
+        }
+
         btnSimpan.setOnClickListener {
             val nilai = etKunci.text.toString().trim()
             if (nilai.isEmpty()) {
