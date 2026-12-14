@@ -107,23 +107,53 @@ object TanyaAi {
     }
 
     private fun tampilkanJawaban(activity: Activity, jawaban: String, bahasaJawab: String, akhiri: () -> Unit) {
-        AlertDialog.Builder(activity)
+        val teksDengarkan = I18n.tr(activity, "Dengarkan")
+        val teksBerhenti = I18n.tr(activity, "Berhenti")
+        val dialog = AlertDialog.Builder(activity)
             .setTitle(I18n.tr(activity, "Jawaban AI"))
             .setMessage(jawaban)
-            .setPositiveButton(I18n.tr(activity, "Salin")) { _, _ ->
-                val papan = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                papan.setPrimaryClip(ClipData.newPlainText("RTTS", jawaban))
-                toast(activity, I18n.tr(activity, "Disalin"))
+            .setPositiveButton(I18n.tr(activity, "Salin"), null)
+            .setNeutralButton(teksDengarkan, null)
+            .setNegativeButton(I18n.tr(activity, "Tutup"), null)
+            .create()
+        dialog.setOnDismissListener {
+            Speaker.onSelesai = null
+            Speaker.stop()
+            akhiri()
+        }
+        dialog.show()
+
+        // Salin dan Dengarkan tidak boleh menutup kotak ini, supaya tulisan jawabannya tetap terlihat selama dibacakan
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val papan = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            papan.setPrimaryClip(ClipData.newPlainText("RTTS", jawaban))
+            toast(activity, I18n.tr(activity, "Disalin"))
+        }
+        val tombolSuara = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+        var membaca = false
+        fun selesaiMembaca() {
+            membaca = false
+            tombolSuara.text = teksDengarkan
+        }
+        tombolSuara.setOnClickListener {
+            if (membaca) {
+                Speaker.stop()
+                selesaiMembaca()
+                return@setOnClickListener
             }
-            .setNeutralButton(I18n.tr(activity, "Dengarkan")) { _, _ ->
-                Speaker.init(activity.applicationContext) { siap ->
-                    val masalah = if (siap) Speaker.speak(jawaban, bahasaJawab) else "Mesin suara belum siap"
-                    if (masalah != null) toast(activity, I18n.tr(activity, masalah))
+            membaca = true
+            tombolSuara.text = teksBerhenti
+            Speaker.init(activity.applicationContext) { siap ->
+                // Mesin suara bisa baru siap setelah kotak ini ditutup; jangan membaca tanpa kotak
+                if (!dialog.isShowing) return@init
+                Speaker.onSelesai = { selesaiMembaca() }
+                val masalah = if (siap) Speaker.speak(jawaban, bahasaJawab) else "Mesin suara belum siap"
+                if (masalah != null) {
+                    toast(activity, I18n.tr(activity, masalah))
+                    selesaiMembaca()
                 }
             }
-            .setNegativeButton(I18n.tr(activity, "Tutup"), null)
-            .setOnDismissListener { akhiri() }
-            .show()
+        }
     }
 
     private fun tampilkanGalat(activity: Activity, pesan: String, akhiri: () -> Unit) {

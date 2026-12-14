@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 /**
@@ -22,6 +23,9 @@ object Speaker {
     var ready = false
         private set
 
+    /** Dipanggil di main thread saat bacaan selesai, terhenti, atau gagal. Diisi layar yang perlu tahu, lalu dikosongkan lagi. */
+    var onSelesai: (() -> Unit)? = null
+
     /** Membuat mesin suara kalau belum ada. [onReady] dipanggil saat siap atau gagal. */
     fun init(context: Context, onReady: (Boolean) -> Unit = {}) {
         appCtx = context.applicationContext
@@ -35,6 +39,13 @@ object Speaker {
         tts = TextToSpeech(context.applicationContext) { status ->
             ready = status == TextToSpeech.SUCCESS
             if (!ready) tts = null // Supaya bisa dicoba lagi nanti
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) { main.post { onSelesai?.invoke() } }
+                @Deprecated("Dipakai mesin suara lama")
+                override fun onError(utteranceId: String?) { main.post { onSelesai?.invoke() } }
+                override fun onStop(utteranceId: String?, interrupted: Boolean) { main.post { onSelesai?.invoke() } }
+            })
             val listeners = ArrayList(waiting)
             waiting.clear()
             listeners.forEach { it(ready) }

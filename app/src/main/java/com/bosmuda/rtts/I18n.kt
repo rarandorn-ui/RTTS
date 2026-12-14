@@ -274,6 +274,7 @@ object I18n {
         "Fitur AI sedang mati. Nyalakan di Pengaturan." to "The AI feature is off. Turn it on in Settings.",
         "Simpan dan uji kunci" to "Save and test key",
         "Buat kunci API gratis" to "Create a free API key",
+        "Berhenti" to "Stop",
         "Di halaman itu, ketuk Create API key, salin kuncinya, lalu kembali ke sini dan tempel." to "On that page, tap Create API key, copy the key, then come back here and paste it.",
         "Hapus kunci" to "Delete key",
         "Tempel kunci API Gemini di sini" to "Paste the Gemini API key here",
