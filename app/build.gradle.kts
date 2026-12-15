@@ -51,6 +51,13 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // Library native (ML Kit, terjemahan) dikompres supaya APK lebih kecil. Semua arsitektur tetap ada.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 dependencies {
