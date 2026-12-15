@@ -195,11 +195,13 @@ object TanyaAi {
         val teksDengarkan = I18n.tr(activity, "Dengarkan")
         val teksBerhenti = I18n.tr(activity, "Berhenti")
         val lanjutLagi = AtomicBoolean(false)
+        // Layar, salin, dan suara memakai teks yang sudah dibersihkan dari simbol markdown
+        val bersih = bersihkanJawaban(jawaban)
 
         // Isi kotak: jawaban yang bisa digulir, lalu tombol Tanya lagi di bawahnya
         val tepi = (20 * activity.resources.displayMetrics.density).toInt()
         val tulisan = TextView(activity).apply {
-            text = jawaban
+            text = bersih
             textSize = 16f
         }
         val gulungan = ScrollView(activity).apply { addView(tulisan) }
@@ -239,7 +241,7 @@ object TanyaAi {
         // Salin dan Dengarkan tidak boleh menutup kotak ini, supaya tulisan jawabannya tetap terlihat selama dibacakan
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val papan = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            papan.setPrimaryClip(ClipData.newPlainText("RTTS", jawaban))
+            papan.setPrimaryClip(ClipData.newPlainText("RTTS", bersih))
             toast(activity, I18n.tr(activity, "Disalin"))
         }
         val tombolSuara = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
@@ -260,13 +262,31 @@ object TanyaAi {
                 // Mesin suara bisa baru siap setelah kotak ini ditutup; jangan membaca tanpa kotak
                 if (!dialog.isShowing) return@init
                 Speaker.onSelesai = { selesaiMembaca() }
-                val masalah = if (siap) Speaker.speak(jawaban, bahasaJawab) else "Mesin suara belum siap"
+                val masalah = if (siap) Speaker.speak(bersih, bahasaJawab) else "Mesin suara belum siap"
                 if (masalah != null) {
                     toast(activity, I18n.tr(activity, masalah))
                     selesaiMembaca()
                 }
             }
         }
+    }
+
+    /**
+     * Membersihkan jawaban Gemini dari simbol markdown (**, *, #, `, _) supaya tidak dibacakan atau tampil sebagai simbol.
+     * Tanda "x" di antara dua angka (misalnya 9 x 100) diganti "kali" supaya dibaca benar.
+     */
+    fun bersihkanJawaban(teks: String): String {
+        var hasil = teks
+            .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
+            .replace(Regex("__(.+?)__"), "$1")
+            .replace(Regex("(?<![\\w])\\*(?!\\s)(.+?)\\*(?![\\w])"), "$1")
+            .replace(Regex("`([^`]*)`"), "$1")
+            .replace(Regex("(?m)^\\s*#{1,6}\\s*"), "")
+            .replace(Regex("(?m)^\\s*[-*]\\s+"), "• ")
+            .replace(Regex("(?<=\\d)\\s*[xX×]\\s*(?=\\d)"), " kali ")
+            .replace(Regex("[*`#]"), "")
+        hasil = hasil.replace(Regex("[ \\t]{2,}"), " ").trim()
+        return hasil
     }
 
     private fun tampilkanGalat(activity: Activity, pesan: String, akhiri: () -> Unit) {
