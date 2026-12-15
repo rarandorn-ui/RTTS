@@ -1,17 +1,29 @@
 package com.bosmuda.rtts
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.text.InputType
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -24,6 +36,9 @@ object TanyaAi {
 
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
+
+    /** Kode permintaan izin mikrofon. Hasilnya tidak perlu ditangani: tombol Bicara cukup ditekan lagi. */
+    const val KODE_IZIN_MIC = 7710
 
     /**
      * Menampilkan kotak pertanyaan, mengirimnya ke Gemini, lalu menampilkan jawabannya.
@@ -58,26 +73,90 @@ object TanyaAi {
 
         val ringkas = konteks.replace(Regex("\\s+"), " ").trim().let { if (it.length > 160) it.take(160) + "..." else it }
         val lanjut = AtomicBoolean(false)
+        var pengenal: SpeechRecognizer? = null
         val builder = AlertDialog.Builder(activity).setTitle(I18n.tr(activity, "Tanya AI"))
         if (ringkas.isNotEmpty()) builder.setMessage(I18n.tr(activity, "Bahan pertanyaan: ") + ringkas)
         builder.setView(ruang)
         builder.setPositiveButton(I18n.tr(activity, "Kirim"), null)
+        builder.setNeutralButton(I18n.tr(activity, "🎤 Bicara"), null)
         builder.setNegativeButton(I18n.tr(activity, "Batal"), null)
-        builder.setOnDismissListener { if (!lanjut.get()) akhiri() }
+        builder.setOnDismissListener {
+            pengenal?.destroy()
+            pengenal = null
+            if (!lanjut.get()) akhiri()
+        }
         val dialog = builder.create()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dialog.show()
-        // Tombol Kirim dipasang setelah tampil, supaya kotak tidak menutup sendiri kalau pertanyaannya masih kosong
+        // Tombol dipasang setelah tampil, supaya kotak tidak menutup sendiri kalau pertanyaannya masih kosong
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val pertanyaan = kolom.text.toString().trim()
             if (pertanyaan.isEmpty()) {
                 toast(activity, I18n.tr(activity, "Tulis pertanyaannya dulu."))
             } else {
                 lanjut.set(true)
+                pengenal?.destroy()
+                pengenal = null
                 dialog.dismiss()
                 kirim(activity, pertanyaan, konteks, bahasaJawab, akhiri)
             }
         }
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+            val tombolBicara = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+            pengenal?.destroy()
+            pengenal = bicara(activity, kolom, tombolBicara)
+        }
+    }
+
+    /**
+     * Mendengarkan lewat pengenal suara HP. Hasilnya mengisi kolom pertanyaan supaya bisa diedit dulu.
+     * Mengembalikan pengenal yang sedang jalan (null kalau tidak bisa mulai, misalnya izin mikrofon belum ada).
+     */
+    private fun bicara(activity: Activity, kolom: EditText, tombol: Button): SpeechRecognizer? {
+        val teksBicara = I18n.tr(activity, "🎤 Bicara")
+        if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
+            toast(activity, I18n.tr(activity, "HP ini belum punya layanan pengenalan suara"))
+            return null
+        }
+        if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), KODE_IZIN_MIC)
+            toast(activity, I18n.tr(activity, "Izinkan mikrofon dulu, lalu tekan Bicara lagi."))
+            return null
+        }
+
+        val pengenal = SpeechRecognizer.createSpeechRecognizer(activity)
+        pengenal.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {
+                tombol.text = I18n.tr(activity, "Mendengarkan...")
+            }
+            override fun onResults(hasil: Bundle?) {
+                tombol.text = teksBicara
+                val teks = hasil?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (teks.isNullOrBlank()) {
+                    toast(activity, I18n.tr(activity, "Tidak ada suara yang terdengar."))
+                } else {
+                    kolom.setText(teks)
+                    kolom.setSelection(teks.length)
+                }
+            }
+            override fun onError(error: Int) {
+                tombol.text = teksBicara
+                toast(activity, I18n.tr(activity, "Suara tidak terbaca. Coba lagi."))
+            }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val intent = android.content.Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        }
+        pengenal.startListening(intent)
+        return pengenal
     }
 
     /** Mengirim pertanyaan di thread worker, lalu menampilkan jawaban atau galatnya. */
@@ -100,18 +179,45 @@ object TanyaAi {
                     return@post
                 }
                 hasil
-                    .onSuccess { jawaban -> tampilkanJawaban(activity, jawaban, bahasaJawab, akhiri) }
+                    .onSuccess { jawaban -> tampilkanJawaban(activity, jawaban, konteks, bahasaJawab, akhiri) }
                     .onFailure { e -> tampilkanGalat(activity, e.message ?: "Gemini gagal menjawab.", akhiri) }
             }
         }
     }
 
-    private fun tampilkanJawaban(activity: Activity, jawaban: String, bahasaJawab: String, akhiri: () -> Unit) {
+    private fun tampilkanJawaban(
+        activity: Activity,
+        jawaban: String,
+        konteks: String,
+        bahasaJawab: String,
+        akhiri: () -> Unit
+    ) {
         val teksDengarkan = I18n.tr(activity, "Dengarkan")
         val teksBerhenti = I18n.tr(activity, "Berhenti")
+        val lanjutLagi = AtomicBoolean(false)
+
+        // Isi kotak: jawaban yang bisa digulir, lalu tombol Tanya lagi di bawahnya
+        val tepi = (20 * activity.resources.displayMetrics.density).toInt()
+        val tulisan = TextView(activity).apply {
+            text = jawaban
+            textSize = 16f
+        }
+        val gulungan = ScrollView(activity).apply { addView(tulisan) }
+        val tombolTanya = Button(activity).apply {
+            text = I18n.tr(activity, "Tanya lagi")
+        }
+        val isi = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(tepi, tepi / 2, tepi, 0)
+            addView(gulungan, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(tombolTanya, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = tepi / 2
+            })
+        }
+
         val dialog = AlertDialog.Builder(activity)
             .setTitle(I18n.tr(activity, "Jawaban AI"))
-            .setMessage(jawaban)
+            .setView(isi)
             .setPositiveButton(I18n.tr(activity, "Salin"), null)
             .setNeutralButton(teksDengarkan, null)
             .setNegativeButton(I18n.tr(activity, "Tutup"), null)
@@ -119,9 +225,16 @@ object TanyaAi {
         dialog.setOnDismissListener {
             Speaker.onSelesai = null
             Speaker.stop()
-            akhiri()
+            // Tanya lagi menutup kotak ini tanpa mengakhiri alur, supaya kotak pertanyaan baru bisa tampil
+            if (!lanjutLagi.get()) akhiri()
         }
         dialog.show()
+
+        tombolTanya.setOnClickListener {
+            lanjutLagi.set(true)
+            dialog.dismiss()
+            mulai(activity, konteks, bahasaJawab, akhiri)
+        }
 
         // Salin dan Dengarkan tidak boleh menutup kotak ini, supaya tulisan jawabannya tetap terlihat selama dibacakan
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
