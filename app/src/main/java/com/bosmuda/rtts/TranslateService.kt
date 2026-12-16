@@ -280,6 +280,7 @@ class TranslateService : Service() {
 
         addViews()
         isRunning = true
+        TileRttsService.segarkan(this)
         toast("Bulatan siap. Ketuk untuk terjemahan, tekan lama untuk menu")
     }
 
@@ -1143,6 +1144,7 @@ class TranslateService : Service() {
 
     private fun teardown() {
         isRunning = false
+        TileRttsService.segarkan(this)
         closeMenu()
         closePicker()
         oneShot = false

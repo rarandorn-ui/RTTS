@@ -84,6 +84,27 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
+        <!-- Tile pusat kontrol: mulai atau hentikan layanan terjemah layar tanpa membuka aplikasi -->
+        <service
+            android:name=".TileRttsService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_rtts"
+            android:label="@string/tile_rtts"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Dibuka dari tile untuk meminta izin rekam layar. Transparan dan langsung tertutup.
+             Sengaja tanpa noHistory: kalau dipakai, activity ikut tertutup saat dialog izin muncul dan hasilnya hilang -->
+        <activity
+            android:name=".MulaiRekamActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.RTTS.Transparan" />
+
         <!-- Memberi akses ke foto dari kamera HP, hanya untuk aplikasi ini -->
         <provider
             android:name="androidx.core.content.FileProvider"
