@@ -4,7 +4,7 @@
     <!-- Nama berkas APK yang diunduh dari halaman rilis -->
     <string name="nama_apk">RTTS.apk</string>
     <!-- Tile pusat kontrol -->
-    <string name="tile_rtts">Terjemah layar</string>
+    <string name="tile_rtts">RTTS</string>
     <string name="tile_rtts_hidup">Menyala</string>
     <string name="tile_rtts_mati">Ketuk untuk mulai</string>
     <!-- Panduan memperbarui di halaman Pengaturan. %1$s diganti nama berkas APK. -->
