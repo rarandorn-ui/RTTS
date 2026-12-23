@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -29,6 +30,7 @@ import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.CheckBox
 import android.widget.LinearLayout
@@ -89,6 +91,10 @@ class TranslateService : Service() {
     private var bubbleSizePx = 0
     private var textPct = 100
     private var menuView: LinearLayout? = null
+    /** Parameter jendela menu. Dipakai untuk memindahkan menu saat daftar bahasa dibuka atau ditutup. */
+    private var menuLp: WindowManager.LayoutParams? = null
+    /** Penutup daftar bahasa yang sedang terbuka. Hanya satu daftar yang boleh terbuka dalam satu waktu. */
+    private val penutupPilihan = ArrayList<() -> Unit>()
     private var picker: View? = null
     private var oneShot = false
     private enum class OneShot { COPY, SPEAK }
@@ -940,13 +946,14 @@ class TranslateService : Service() {
 
     private fun dp(v: Int): Int = (v * density).roundToInt()
 
-    /** Menu kecil di dekat bulatan, dibuka dengan tekan lama. */
+    /** Menu kecil di dekat bulatan, dibuka dengan tekan lama. Berisi pilihan bahasa asal dan tujuan. */
     private fun toggleMenu() {
         if (menuView != null) {
             closeMenu()
             return
         }
-        val lp = bubbleLp ?: return
+        bubbleLp ?: return
+        penutupPilihan.clear()
         val menu = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -957,6 +964,7 @@ class TranslateService : Service() {
             setPadding(0, dp(6), 0, dp(6))
             elevation = dp(6).toFloat()
         }
+        isiBagianBahasa(menu)
         addMenuItem(menu, "📋  Salin teks") {
             closeMenu()
             oneShotMode = OneShot.COPY
@@ -969,21 +977,142 @@ class TranslateService : Service() {
         }
         addMenuItem(menu, "✖  Tutup") { toast("RTTS dihentikan"); stopEverything() }
 
-        val menuLp = WindowManager.LayoutParams(
+        val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = (if (lp.x > screenW / 2) lp.x - dp(170) else lp.x).coerceAtLeast(0)
-            // Di bawah bulatan; kalau bulatan ada di separuh bawah layar, menu dibuka ke atas
-            y = if (lp.y > screenH / 2) (lp.y - dp(220)).coerceAtLeast(0) else lp.y + bubbleSizePx + dp(8)
-        }
-        windowManager.addView(menu, menuLp)
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        menuLp = params
+        posisiMenu(menu)
+        windowManager.addView(menu, params)
         menuView = menu
+    }
+
+    /**
+     * Menentukan posisi menu. Di kiri bulatan kalau bulatan ada di sisi kanan layar,
+     * dan di atas bulatan kalau bulatan ada di separuh bawah. Dipanggil lagi setiap tinggi menu berubah.
+     */
+    private fun posisiMenu(menu: LinearLayout) {
+        val lp = bubbleLp ?: return
+        val params = menuLp ?: return
+        menu.measure(
+            View.MeasureSpec.makeMeasureSpec(screenW, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(screenH, View.MeasureSpec.AT_MOST),
+        )
+        val lebar = menu.measuredWidth
+        val tinggi = menu.measuredHeight
+        params.x = (if (lp.x > screenW / 2) lp.x - lebar - dp(8) else lp.x).coerceIn(0, (screenW - lebar).coerceAtLeast(0))
+        val bawah = if (lp.y > screenH / 2) lp.y - tinggi - dp(8) else lp.y + bubbleSizePx + dp(8)
+        params.y = bawah.coerceIn(0, (screenH - tinggi).coerceAtLeast(0))
+        if (menuView === menu) windowManager.updateViewLayout(menu, params)
+    }
+
+    /** Bagian "Bahasa" di atas menu: judul merah, lalu bahasa asal dan tujuan dengan daftar yang bisa dibuka. */
+    private fun isiBagianBahasa(menu: LinearLayout) {
+        val (src, tgt) = currentLangs()
+        menu.addView(TextView(this).apply {
+            text = I18n.tr(this@TranslateService, "Bahasa")
+            textSize = 17f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#D32F2F"))
+            setPadding(dp(18), dp(12), dp(18), dp(4))
+        })
+        menu.addView(barisBahasa("Bahasa asal", "source", Languages.SOURCE, src))
+        menu.addView(barisBahasa("Bahasa tujuan", "target", Languages.TARGET, tgt))
+        menu.addView(
+            View(this).apply { setBackgroundColor(Color.parseColor("#F0F0F0")) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                topMargin = dp(6)
+                bottomMargin = dp(6)
+            },
+        )
+    }
+
+    /**
+     * Satu baris bahasa: label, nilai yang sedang dipakai, dan daftar pilihan yang dibuka saat nilai diketuk.
+     * Pilihan langsung disimpan ke pengaturan yang sama dengan halaman Pengaturan.
+     */
+    private fun barisBahasa(judul: String, kunci: String, daftar: List<Lang>, kodeAwal: String): LinearLayout {
+        val kolom = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val label = TextView(this).apply {
+            text = I18n.tr(this@TranslateService, judul)
+            textSize = 13f
+            setTextColor(Color.parseColor("#666666"))
+            setPadding(dp(18), dp(6), dp(18), 0)
+        }
+        val nilai = TextView(this).apply {
+            textSize = 17f
+            setTextColor(Color.parseColor("#111111"))
+            setPadding(dp(18), dp(2), dp(18), dp(6))
+        }
+        val isiDaftar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(2), dp(4), dp(4))
+        }
+        val gulir = ScrollView(this).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(Color.WHITE)
+                setStroke(dp(1), Color.parseColor("#EFEFEF"))
+            }
+            visibility = View.GONE
+            addView(isiDaftar)
+        }
+
+        fun tampilNilai(kode: String) {
+            nilai.text = I18n.tr(this@TranslateService, Languages.byCode(kode, daftar).label) + "  ▾"
+        }
+
+        fun isiPilihan(kode: String) {
+            isiDaftar.removeAllViews()
+            for (opsi in daftar) {
+                val aktif = opsi.code == kode
+                val teksOpsi = I18n.tr(this@TranslateService, opsi.label)
+                isiDaftar.addView(TextView(this@TranslateService).apply {
+                    text = if (aktif) "$teksOpsi  ✓" else teksOpsi
+                    textSize = 15f
+                    setTypeface(null, if (aktif) Typeface.BOLD else Typeface.NORMAL)
+                    setTextColor(Color.parseColor(if (aktif) "#D32F2F" else "#111111"))
+                    setBackgroundColor(if (aktif) Color.parseColor("#FDECEC") else Color.TRANSPARENT)
+                    setPadding(dp(10), dp(9), dp(10), dp(9))
+                    setOnClickListener {
+                        prefs().edit().putString(kunci, opsi.code).apply()
+                        gulir.visibility = View.GONE
+                        tampilNilai(opsi.code)
+                        isiPilihan(opsi.code)
+                        menuView?.let { posisiMenu(it) }
+                    }
+                })
+            }
+        }
+
+        penutupPilihan.add { gulir.visibility = View.GONE }
+        nilai.setOnClickListener {
+            val bukaSekarang = gulir.visibility != View.VISIBLE
+            penutupPilihan.forEach { it() }
+            gulir.visibility = if (bukaSekarang) View.VISIBLE else View.GONE
+            menuView?.let { posisiMenu(it) }
+        }
+        tampilNilai(kodeAwal)
+        isiPilihan(kodeAwal)
+
+        kolom.addView(label)
+        kolom.addView(nilai)
+        kolom.addView(
+            gulir,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                if (daftar.size > 5) dp(206) else ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                leftMargin = dp(12)
+                rightMargin = dp(12)
+                bottomMargin = dp(4)
+            },
+        )
+        return kolom
     }
 
     private fun addMenuItem(parent: LinearLayout, label: String, onClick: () -> Unit) {
@@ -998,8 +1127,10 @@ class TranslateService : Service() {
     }
 
     private fun closeMenu() {
+        penutupPilihan.clear()
         menuView?.let { runCatching { windowManager.removeView(it) } }
         menuView = null
+        menuLp = null
     }
 
     /**
