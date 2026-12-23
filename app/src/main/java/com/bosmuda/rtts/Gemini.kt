@@ -28,6 +28,7 @@ object Gemini {
     private const val PREFS = "gemini"
     private const val KEY_KUNCI = "api_key"
     private const val KEY_AKTIF = "aktif"
+    private const val KEY_VALID = "kunci_valid"
 
     private const val SAMBUNG_MS = 8_000
 
@@ -58,6 +59,10 @@ object Gemini {
     @Volatile
     private var kunci: String? = null
 
+    // Kunci sudah diuji dan berhasil. Selama belum berhasil, kolom kunci tetap tampil di Pengaturan
+    @Volatile
+    private var kunciSudahDiuji = false
+
     @Volatile
     private var jedaSampai = 0L
 
@@ -81,6 +86,7 @@ object Gemini {
         } else {
             null
         }
+        kunciSudahDiuji = kunci != null && sp.getBoolean(KEY_VALID, false)
     }
 
     /** True kalau pengguna sudah menyalakan Fitur AI di Pengaturan. Semua tombol AI mengikuti ini. */
@@ -105,6 +111,7 @@ object Gemini {
     fun matikan(context: Context) {
         menyala = false
         kunci = null
+        kunciSudahDiuji = false
         memo.clear()
         jedaSampai = 0L
         galatTerakhir = null
@@ -122,14 +129,30 @@ object Gemini {
         val bersih = nilai.trim().takeIf { it.isNotEmpty() }
         val sp = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         if (bersih == null) sp.remove(KEY_KUNCI) else sp.putString(KEY_KUNCI, bersih)
+        // Kunci baru, atau kunci dihapus, belum diuji. Jadi statusnya kembali belum valid
+        sp.putBoolean(KEY_VALID, false)
         sp.apply()
         kunci = bersih
+        kunciSudahDiuji = false
         memo.clear()
         jedaSampai = 0L
         galatTerakhir = null
     }
 
     fun adaKunci(): Boolean = kunci != null
+
+    /** True kalau kunci sudah pernah diuji dan berhasil. Kolom kunci lalu disembunyikan di Pengaturan. */
+    fun kunciValid(): Boolean = kunciSudahDiuji && kunci != null
+
+    /** Mencatat hasil uji kunci, dan menyimpannya supaya tetap berlaku setelah aplikasi dibuka ulang. */
+    fun tandaiKunciValid(context: Context, valid: Boolean) {
+        if (!menyala || kunci == null) return
+        kunciSudahDiuji = valid
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_VALID, valid)
+            .apply()
+    }
 
     /** Kunci yang disamarkan untuk ditampilkan, misalnya "•••• 9xYz". Tidak pernah memuat kunci utuh. */
     fun kunciTersamar(): String? = kunci?.let { "•••• " + it.takeLast(4) }

@@ -460,6 +460,7 @@ class MainActivity : AppCompatActivity() {
                     btnSimpan.isEnabled = true
                     // Kalau Fitur AI dimatikan selagi kunci diuji, tidak ada status yang perlu ditampilkan
                     if (!Gemini.aktif()) return@runOnUiThread
+                    Gemini.tandaiKunciValid(this, galat == null)
                     segarkanGemini(sertakanGalat = false)
                     val hasilUji = if (galat == null) {
                         I18n.tr(this, "Kunci berfungsi. Terjemahan sekarang memakai Gemini.")
@@ -560,7 +561,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
         findViewById<TextView>(R.id.tvGeminiStatus).text = sb.toString()
-        findViewById<Button>(R.id.btnHapusGemini).isEnabled = tersamar != null
+        // Kunci sudah valid: kolom dan tombol Simpan disembunyikan. Hanya Hapus kunci yang tampil
+        val kolomTampil = if (Gemini.kunciValid()) View.GONE else View.VISIBLE
+        findViewById<EditText>(R.id.etGeminiKey).visibility = kolomTampil
+        findViewById<Button>(R.id.btnSimpanGemini).visibility = kolomTampil
+        val hapus = findViewById<Button>(R.id.btnHapusGemini)
+        hapus.visibility = if (tersamar != null) View.VISIBLE else View.GONE
+        hapus.isEnabled = tersamar != null
     }
 
     private fun loadSettings() {
