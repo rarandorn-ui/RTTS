@@ -137,27 +137,30 @@ class OverlayView(context: Context) : View(context) {
         val padX = h * 0.15f
         val padY = h * 0.22f
 
-        // Kotak boleh sedikit melebar, supaya terjemahan yang lebih panjang bisa dibungkus dengan lebih nyaman
+        // Kotak boleh melebar sampai tepi layar, supaya terjemahan panjang bisa dibungkus rapi tanpa huruf jadi kecil
         val left = (rect.left - padX).coerceAtLeast(minLeft)
-        val maxW = minOf(screenRight - 2f - left, maxOf(rect.width() * 1.5f, h * 3f) + 2f * padX)
+        val maxW = (screenRight - 2f - left).coerceAtLeast(MIN_BOX_PX)
+        // Lebar untuk cek tabrakan dengan kotak lain di atasnya, seperti sebelumnya
+        val lebarTabrak = minOf(maxW, maxOf(rect.width() * 1.5f, h * 3f) + 2f * padX)
         val wrapW = (maxW - 2f * TEXT_PAD).toInt().coerceAtLeast(10)
 
         // Kotak tidak boleh menimpa kotak yang sudah digambar di atasnya
         var top = rect.top - padY
         for (p in placed) {
-            if (p.left < left + maxW && p.right > left && p.top <= top && p.bottom > top) {
+            if (p.left < left + lebarTabrak && p.right > left && p.top <= top && p.bottom > top) {
                 top = p.bottom + 1f
             }
         }
 
-        // Tulisan harus muat sampai batas bawah. Kalau tidak muat, ukurannya diperkecil
+        // Huruf dimulai sama besar dengan tinggi teks asli, dan kotak boleh tumbuh ke bawah sampai batas bawah.
+        // Kalau tetap tidak muat, huruf diperkecil, tapi tidak lebih kecil dari 80% tinggi teks asli
         val room = (limit - top).coerceAtLeast(MIN_BOX_PX)
-        val maxTextH = minOf(maxOf(h + 2f * padY - 2f, (h + 2f * padY) * scale - 2f), room - 2f)
         val fit = fitText(
             item.text,
             wrapW,
+            (h * scale).coerceAtLeast(MIN_TEXT_PX),
             (h * 0.8f * scale).coerceAtLeast(MIN_TEXT_PX),
-            maxTextH.coerceAtLeast(MIN_TEXT_PX)
+            (room - 2f).coerceAtLeast(MIN_TEXT_PX)
         )
         val layout = fit.layout
 
@@ -178,7 +181,8 @@ class OverlayView(context: Context) : View(context) {
         textPaint.textSize = fit.size
         textPaint.color = item.fg
         canvas.save()
-        canvas.translate(left + TEXT_PAD, top + (bottom - top - layout.height) / 2f)
+        // Kalau teks lebih tinggi dari kotak, mulai dari atas supaya tidak keluar ke atas
+        canvas.translate(left + TEXT_PAD, top + maxOf(0f, (bottom - top - layout.height) / 2f))
         layout.draw(canvas)
         canvas.restore()
 
@@ -186,13 +190,13 @@ class OverlayView(context: Context) : View(context) {
     }
 
     /** Mencari ukuran tulisan yang tingginya muat di [maxH]. Di ukuran terkecil, kotak dibiarkan tumbuh. */
-    private fun fitText(text: String, wrapW: Int, startSize: Float, maxH: Float): Fit {
+    private fun fitText(text: String, wrapW: Int, startSize: Float, minSize: Float, maxH: Float): Fit {
         var size = startSize
         var layout = buildLayout(text, wrapW, size)
         var tries = 0
-        while (layout.height > maxH && size > MIN_TEXT_PX && tries < 8) {
+        while (layout.height > maxH && size > minSize && tries < 8) {
             val next = minOf(size - 1f, size * maxH / layout.height)
-            size = maxOf(MIN_TEXT_PX, next)
+            size = maxOf(minSize, next)
             layout = buildLayout(text, wrapW, size)
             tries++
         }
