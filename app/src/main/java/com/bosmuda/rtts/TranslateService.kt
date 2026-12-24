@@ -982,17 +982,16 @@ class TranslateService : Service() {
                 cornerRadius = dp(14).toFloat()
                 setColor(Color.WHITE)
             }
-            minimumWidth = dp(212)
-            setPadding(0, dp(4), 0, dp(4))
+            setPadding(0, dp(2), 0, dp(2))
             elevation = dp(6).toFloat()
         }
         isiBagianBahasa(menu)
-        addMenuItem(menu, "📋  Salin teks") {
+        addMenuItem(menu, "📋  Salin") {
             closeMenu()
             oneShotMode = OneShot.COPY
             runOnce()
         }
-        addMenuItem(menu, "🔊  Bacakan terjemahan") {
+        addMenuItem(menu, "🔊  Bacakan") {
             closeMenu()
             oneShotMode = OneShot.SPEAK
             runOnce()
@@ -1008,7 +1007,7 @@ class TranslateService : Service() {
         addMenuItem(menu, "✖  Tutup") { toast("RTTS dihentikan"); stopEverything() }
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            dp(125),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -1029,13 +1028,14 @@ class TranslateService : Service() {
         val lp = bubbleLp ?: return
         val params = menuLp ?: return
         menu.measure(
-            View.MeasureSpec.makeMeasureSpec(screenW, View.MeasureSpec.AT_MOST),
+            if (params.width > 0) View.MeasureSpec.makeMeasureSpec(params.width, View.MeasureSpec.EXACTLY)
+            else View.MeasureSpec.makeMeasureSpec(screenW, View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(screenH, View.MeasureSpec.AT_MOST),
         )
-        val lebar = menu.measuredWidth
+        val lebar = if (params.width > 0) params.width else menu.measuredWidth
         val tinggi = menu.measuredHeight
-        params.x = (if (lp.x > screenW / 2) lp.x - lebar - dp(8) else lp.x).coerceIn(0, (screenW - lebar).coerceAtLeast(0))
-        val bawah = if (lp.y > screenH / 2) lp.y - tinggi - dp(8) else lp.y + bubbleSizePx + dp(8)
+        params.x = (if (lp.x > screenW / 2) lp.x - lebar else lp.x).coerceIn(0, (screenW - lebar).coerceAtLeast(0))
+        val bawah = if (lp.y > screenH / 2) lp.y - tinggi else lp.y + bubbleSizePx
         params.y = bawah.coerceIn(0, (screenH - tinggi).coerceAtLeast(0))
         if (menuView === menu) windowManager.updateViewLayout(menu, params)
     }
@@ -1061,20 +1061,20 @@ class TranslateService : Service() {
     private fun barisBahasa(judul: String, kunci: String, daftar: List<Lang>, kodeAwal: String): LinearLayout {
         val kolom = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val baris = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(2), dp(12), dp(2))
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.START
+            setPadding(dp(10), dp(4), dp(10), dp(4))
         }
         val label = TextView(this).apply {
             text = I18n.tr(this@TranslateService, judul)
-            textSize = 13f
+            textSize = 12f
             setTextColor(Color.parseColor("#666666"))
         }
         val nilai = TextView(this).apply {
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#111111"))
-            setPadding(dp(8), dp(8), 0, dp(8))
+            setPadding(0, 0, 0, 0)
         }
         val isiDaftar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1127,9 +1127,7 @@ class TranslateService : Service() {
         tampilNilai(kodeAwal)
         isiPilihan(kodeAwal)
 
-        baris.addView(label, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            marginEnd = dp(16)
-        })
+        baris.addView(label, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         baris.addView(nilai, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         kolom.addView(baris)
         kolom.addView(
@@ -1153,9 +1151,9 @@ class TranslateService : Service() {
     private fun addMenuItem(parent: LinearLayout, label: String, onClick: () -> Unit) {
         val tv = TextView(this).apply {
             text = I18n.tr(this@TranslateService, label)
-            textSize = 14f
+            textSize = 16f
             setTextColor(Color.parseColor("#111111"))
-            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setPadding(dp(10), dp(7), dp(10), dp(7))
             setOnClickListener { onClick() }
         }
         parent.addView(tv)

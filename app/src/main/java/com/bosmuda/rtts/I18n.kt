@@ -109,6 +109,8 @@ object I18n {
         "Tidak ada teks yang dipilih" to "No text selected",
         "📋  Salin teks" to "📋  Copy text",
         "🔊  Bacakan terjemahan" to "🔊  Read translation aloud",
+        "📋  Salin" to "📋  Copy",
+        "🔊  Bacakan" to "🔊  Read aloud",
         "✖  Tutup" to "✖  Close",
         "RTTS dihentikan" to "RTTS stopped",
         "Mesin suara belum siap" to "Speech engine isn't ready yet",
