@@ -1127,7 +1127,9 @@ class TranslateService : Service() {
         tampilNilai(kodeAwal)
         isiPilihan(kodeAwal)
 
-        baris.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        baris.addView(label, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = dp(16)
+        })
         baris.addView(nilai, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         kolom.addView(baris)
         kolom.addView(
@@ -1151,7 +1153,7 @@ class TranslateService : Service() {
     private fun addMenuItem(parent: LinearLayout, label: String, onClick: () -> Unit) {
         val tv = TextView(this).apply {
             text = I18n.tr(this@TranslateService, label)
-            textSize = 15f
+            textSize = 14f
             setTextColor(Color.parseColor("#111111"))
             setPadding(dp(12), dp(9), dp(12), dp(9))
             setOnClickListener { onClick() }
