@@ -23,6 +23,7 @@ import android.widget.ArrayAdapter
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -34,6 +35,7 @@ import com.google.mlkit.common.model.DownloadConditions
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import android.speech.RecognizerIntent
+import android.speech.tts.Voice
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.vision.common.InputImage
@@ -120,6 +122,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sbPitch: SeekBar
     private lateinit var tvPitchVal: TextView
 
+    // Pilihan suara bacaan: kotak suara yang sedang dipakai dan daftarnya
+    private lateinit var llPilihSuara: LinearLayout
+    private var suaraTerbuka = false
+
     // Pemilih gambar dan pengenal suara untuk halaman Teks
     private val gambarLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) bacaGambar(uri)
@@ -188,6 +194,8 @@ class MainActivity : AppCompatActivity() {
         tvRateVal = findViewById(R.id.tvRateVal)
         sbPitch = findViewById(R.id.sbPitch)
         tvPitchVal = findViewById(R.id.tvPitchVal)
+        llPilihSuara = findViewById(R.id.llPilihSuara)
+        findViewById<MaterialButton>(R.id.btnCobaSuara).setOnClickListener { cobaSuara() }
         tvStatus = findViewById(R.id.tvStatus)
         tvJudulSiap = findViewById(R.id.tvJudulSiap)
         tvBuild = findViewById(R.id.tvBuild)
@@ -274,7 +282,7 @@ class MainActivity : AppCompatActivity() {
         setupGemini()
 
         // Siapkan mesin suara untuk fitur Bacakan, supaya siap saat dipakai
-        Speaker.init(applicationContext) { if (!isDestroyed) checkSpeech() }
+        Speaker.init(applicationContext) { if (!isDestroyed) { checkSpeech(); segarkanSuara() } }
         checkSpeech()
 
         // Siapkan model terjemahan begitu aplikasi dibuka, supaya bulatan siap dipakai
@@ -581,6 +589,7 @@ class MainActivity : AppCompatActivity() {
         sbRate.progress = p.getInt("tts_rate", 100) - TTS_MIN
         sbPitch.progress = p.getInt("tts_pitch", 100) - TTS_MIN
         updateLabels()
+        segarkanSuara()
     }
 
     private fun updateLabels() {
@@ -589,6 +598,148 @@ class MainActivity : AppCompatActivity() {
         tvRateVal.text = "${sbRate.progress + TTS_MIN}%"
         tvPitchVal.text = "${sbPitch.progress + TTS_MIN}%"
     }
+
+    /** Mengisi bagian Suara di Pengaturan sesuai bahasa tujuan. Dipanggil saat layar dibuka, saat mesin suara siap, dan saat bahasa tujuan berganti. */
+    private fun segarkanSuara() {
+        if (!::llPilihSuara.isInitialized) return
+        llPilihSuara.removeAllViews()
+        val tgt = bahasaTujuan()
+        val daftar = Speaker.daftarSuara(tgt)
+        val aktif = Speaker.suaraAktif(tgt)
+
+        // Baris tertutup menampilkan suara yang sedang dipakai, diketuk untuk membuka daftar
+        val tertutup = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = kotak(Color.WHITE, "#BDBDBD")
+            isEnabled = daftar.isNotEmpty()
+            setOnClickListener {
+                suaraTerbuka = !suaraTerbuka
+                segarkanSuara()
+            }
+        }
+        val teksAktif = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        if (aktif == null) {
+            teksAktif.addView(teksSuara(if (Speaker.ready) "Belum ada suara" else "Mesin suara sedang disiapkan", 14f, "#111111", false))
+            if (Speaker.ready) {
+                teksAktif.addView(teksSuara("Pasang suara bahasa ini lewat pengaturan Text-to-speech HP", 11f, "#666666", false))
+            }
+        } else {
+            teksAktif.addView(teksSuara(labelSuara(aktif, daftar.indexOf(aktif) + 1), 14f, "#111111", false))
+            teksAktif.addView(teksSuara(keteranganSuara(aktif), 11f, "#666666", false))
+        }
+        tertutup.addView(teksAktif)
+        tertutup.addView(teksSuara(if (suaraTerbuka) "▴" else "▾", 14f, "#666666", false))
+        llPilihSuara.addView(
+            tertutup,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        )
+
+        if (suaraTerbuka && daftar.isNotEmpty()) {
+            val isi = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            daftar.forEachIndexed { i, v ->
+                if (i > 0) {
+                    isi.addView(
+                        View(this).apply { setBackgroundColor(Color.parseColor("#EFEFEF")) },
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+                    )
+                }
+                isi.addView(barisSuara(v, i + 1, v.name == aktif?.name))
+            }
+            val gulir = ScrollView(this).apply {
+                addView(isi)
+                background = kotak(Color.WHITE, "#E0E0E0")
+            }
+            llPilihSuara.addView(
+                gulir,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    if (daftar.size > 4) dp(224) else ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(6) }
+            )
+        }
+    }
+
+    /** Satu baris di daftar suara. Suara yang dipakai diberi warna merah dan tanda centang. */
+    private fun barisSuara(v: Voice, nomor: Int, dipilih: Boolean): View {
+        val baris = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            if (dipilih) setBackgroundColor(Color.parseColor("#FDECEC"))
+            setOnClickListener { pilihSuara(v) }
+        }
+        val teks = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        teks.addView(teksSuara(labelSuara(v, nomor), 14f, if (dipilih) "#D32F2F" else "#111111", dipilih))
+        teks.addView(teksSuara(keteranganSuara(v), 11f, "#666666", false))
+        baris.addView(teks)
+        if (v.isNetworkConnectionRequired) {
+            baris.addView(teksSuara("Internet", 11f, "#8A5A00", false).apply {
+                background = kotak(Color.parseColor("#FFF3D6"), null, 6)
+                setPadding(dp(6), dp(1), dp(6), dp(1))
+            })
+        }
+        if (dipilih) {
+            baris.addView(teksSuara("✓", 16f, "#D32F2F", true).apply { setPadding(dp(8), 0, 0, 0) })
+        }
+        return baris
+    }
+
+    private fun pilihSuara(v: Voice) {
+        prefs().edit().putString("tts_suara", v.name).apply()
+        suaraTerbuka = false
+        segarkanSuara()
+    }
+
+    /** Membacakan contoh dengan suara yang sedang dipakai, memakai bahasa tujuan. */
+    private fun cobaSuara() {
+        val tgt = bahasaTujuan()
+        val masalah = Speaker.speak(contohSuara(tgt), tgt)
+        if (masalah != null) toast(masalah)
+    }
+
+    private fun contohSuara(kode: String): String = when (kode) {
+        "id" -> "Halo, ini contoh suara bacaan RTTS."
+        "fr" -> "Bonjour, ceci est un exemple de la voix de lecture RTTS."
+        "de" -> "Hallo, das ist ein Beispiel für die Lesestimme von RTTS."
+        "es" -> "Hola, esta es una muestra de la voz de lectura de RTTS."
+        "zh" -> "你好，这是 RTTS 朗读语音的示例。"
+        "ja" -> "こんにちは、これは RTTS の読み上げ音声のサンプルです。"
+        "ko" -> "안녕하세요, 이것은 RTTS 읽기 음성의 예시입니다."
+        "ar" -> "مرحبًا، هذا مثال على صوت القراءة في RTTS."
+        "th" -> "สวัสดี นี่คือตัวอย่างเสียงอ่านของ RTTS"
+        "vi" -> "Xin chào, đây là ví dụ về giọng đọc của RTTS."
+        else -> "Hello, this is a sample of the RTTS reading voice."
+    }
+
+    private fun labelSuara(v: Voice, nomor: Int): String =
+        "${v.locale.getDisplayLanguage(Locale.getDefault())} $nomor"
+
+    private fun keteranganSuara(v: Voice): String =
+        if (v.isNetworkConnectionRequired) "Perlu internet" else "Lokal, tanpa internet"
+
+    private fun teksSuara(isi: String, ukuran: Float, warna: String, tebal: Boolean): TextView =
+        TextView(this).apply {
+            text = isi
+            textSize = ukuran
+            setTextColor(Color.parseColor(warna))
+            if (tebal) setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+
+    /** Kotak dengan sudut membulat, radius dalam dp. Garis tepi opsional. */
+    private fun kotak(warna: Int, garis: String?, radiusDp: Int = 10): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(warna)
+            cornerRadius = dp(radiusDp).toFloat()
+            if (garis != null) setStroke(dp(1), Color.parseColor(garis))
+        }
 
     /** Menyimpan semua pengaturan begitu ada yang berubah. Layar dibuat ulang kalau bahasa tampilan berganti. */
     private fun simpanOtomatis() {
@@ -620,6 +771,8 @@ class MainActivity : AppCompatActivity() {
             .putInt("tts_rate", sbRate.progress + TTS_MIN)
             .putInt("tts_pitch", sbPitch.progress + TTS_MIN)
             .apply()
+        // Daftar suara ikut bahasa tujuan, jadi perlu diisi ulang
+        segarkanSuara()
         // Bahasa bisa berganti, jadi model untuk pasangan baru perlu disiapkan
         prepareModels()
         checkSpeech()

@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import java.util.Locale
 
 /**
@@ -76,8 +77,30 @@ object Speaker {
         val p = appCtx?.getSharedPreferences("settings", Context.MODE_PRIVATE)
         engine.setSpeechRate((p?.getInt("tts_rate", 100) ?: 100) / 100f)
         engine.setPitch((p?.getInt("tts_pitch", 100) ?: 100) / 100f)
+        // Suara pilihan pengguna dipakai kalau ada untuk bahasa ini, selain itu suara bawaan bahasa tersebut
+        suaraAktif(code)?.let { engine.setVoice(it) }
         engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "baca-layar")
         return null
+    }
+
+    /**
+     * Suara yang tersedia untuk bahasa [code], suara lokal dulu lalu yang perlu internet.
+     * Kosong kalau mesin suara belum siap atau HP belum punya suara untuk bahasa itu.
+     */
+    fun daftarSuara(code: String): List<Voice> {
+        val engine = tts ?: return emptyList()
+        if (!ready) return emptyList()
+        val bahasa = localeOf(code).language
+        return engine.voices.orEmpty()
+            .filter { it.locale.language == bahasa }
+            .sortedWith(compareBy<Voice>({ it.isNetworkConnectionRequired }, { it.name }))
+    }
+
+    /** Suara yang dipakai untuk bahasa [code]: pilihan pengguna kalau masih tersedia, selain itu suara pertama di daftar. */
+    fun suaraAktif(code: String): Voice? {
+        val daftar = daftarSuara(code)
+        val nama = appCtx?.getSharedPreferences("settings", Context.MODE_PRIVATE)?.getString("tts_suara", null)
+        return daftar.firstOrNull { it.name == nama } ?: daftar.firstOrNull()
     }
 
     /** Menghentikan bacaan yang sedang berjalan, tanpa mematikan mesin suara. */
