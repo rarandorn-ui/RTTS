@@ -182,6 +182,9 @@ object I18n {
         "Bahasa" to "Language",
         "Bahasa asal" to "Source language",
         "Bahasa tujuan" to "Target language",
+        "Asal" to "From",
+        "Tujuan" to "To",
+        "Otomatis" to "Auto",
         "Bahasa tampilan aplikasi" to "App display language",
 
         // Halaman proses teks dari aplikasi lain

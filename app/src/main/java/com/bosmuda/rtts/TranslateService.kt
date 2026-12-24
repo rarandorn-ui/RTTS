@@ -982,7 +982,8 @@ class TranslateService : Service() {
                 cornerRadius = dp(14).toFloat()
                 setColor(Color.WHITE)
             }
-            setPadding(0, dp(6), 0, dp(6))
+            minimumWidth = dp(212)
+            setPadding(0, dp(4), 0, dp(4))
             elevation = dp(6).toFloat()
         }
         isiBagianBahasa(menu)
@@ -1039,23 +1040,16 @@ class TranslateService : Service() {
         if (menuView === menu) windowManager.updateViewLayout(menu, params)
     }
 
-    /** Bagian "Bahasa" di atas menu: judul merah, lalu bahasa asal dan tujuan dengan daftar yang bisa dibuka. */
+    /** Bagian atas menu: bahasa asal dan tujuan, masing-masing satu baris dengan daftar yang bisa dibuka. */
     private fun isiBagianBahasa(menu: LinearLayout) {
         val (src, tgt) = currentLangs()
-        menu.addView(TextView(this).apply {
-            text = I18n.tr(this@TranslateService, "Bahasa")
-            textSize = 17f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#D32F2F"))
-            setPadding(dp(18), dp(12), dp(18), dp(4))
-        })
-        menu.addView(barisBahasa("Bahasa asal", "source", Languages.SOURCE, src))
-        menu.addView(barisBahasa("Bahasa tujuan", "target", Languages.TARGET, tgt))
+        menu.addView(barisBahasa("Asal", "source", Languages.SOURCE, src))
+        menu.addView(barisBahasa("Tujuan", "target", Languages.TARGET, tgt))
         menu.addView(
             View(this).apply { setBackgroundColor(Color.parseColor("#F0F0F0")) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                topMargin = dp(6)
-                bottomMargin = dp(6)
+                topMargin = dp(4)
+                bottomMargin = dp(2)
             },
         )
     }
@@ -1066,16 +1060,21 @@ class TranslateService : Service() {
      */
     private fun barisBahasa(judul: String, kunci: String, daftar: List<Lang>, kodeAwal: String): LinearLayout {
         val kolom = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val baris = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(2), dp(12), dp(2))
+        }
         val label = TextView(this).apply {
             text = I18n.tr(this@TranslateService, judul)
             textSize = 13f
             setTextColor(Color.parseColor("#666666"))
-            setPadding(dp(18), dp(6), dp(18), 0)
         }
         val nilai = TextView(this).apply {
-            textSize = 17f
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#111111"))
-            setPadding(dp(18), dp(2), dp(18), dp(6))
+            setPadding(dp(8), dp(8), 0, dp(8))
         }
         val isiDaftar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1092,21 +1091,21 @@ class TranslateService : Service() {
         }
 
         fun tampilNilai(kode: String) {
-            nilai.text = I18n.tr(this@TranslateService, Languages.byCode(kode, daftar).label) + "  ▾"
+            nilai.text = namaSingkat(Languages.byCode(kode, daftar)) + " ▾"
         }
 
         fun isiPilihan(kode: String) {
             isiDaftar.removeAllViews()
             for (opsi in daftar) {
                 val aktif = opsi.code == kode
-                val teksOpsi = I18n.tr(this@TranslateService, opsi.label)
+                val teksOpsi = namaSingkat(opsi)
                 isiDaftar.addView(TextView(this@TranslateService).apply {
                     text = if (aktif) "$teksOpsi  ✓" else teksOpsi
-                    textSize = 15f
+                    textSize = 13f
                     setTypeface(null, if (aktif) Typeface.BOLD else Typeface.NORMAL)
                     setTextColor(Color.parseColor(if (aktif) "#D32F2F" else "#111111"))
                     setBackgroundColor(if (aktif) Color.parseColor("#FDECEC") else Color.TRANSPARENT)
-                    setPadding(dp(10), dp(9), dp(10), dp(9))
+                    setPadding(dp(10), dp(6), dp(10), dp(6))
                     setOnClickListener {
                         prefs().edit().putString(kunci, opsi.code).apply()
                         gulir.visibility = View.GONE
@@ -1128,28 +1127,33 @@ class TranslateService : Service() {
         tampilNilai(kodeAwal)
         isiPilihan(kodeAwal)
 
-        kolom.addView(label)
-        kolom.addView(nilai)
+        baris.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        baris.addView(nilai, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        kolom.addView(baris)
         kolom.addView(
             gulir,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                if (daftar.size > 5) dp(206) else ViewGroup.LayoutParams.WRAP_CONTENT,
+                if (daftar.size > 4) dp(112) else ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply {
-                leftMargin = dp(12)
-                rightMargin = dp(12)
+                leftMargin = dp(8)
+                rightMargin = dp(8)
                 bottomMargin = dp(4)
             },
         )
         return kolom
     }
 
+    /** Nama bahasa di menu. "Otomatis (Latin dan Jepang)" diringkas jadi "Otomatis" supaya menu tidak makan banyak layar. */
+    private fun namaSingkat(opsi: Lang): String =
+        if (opsi.code == "auto") I18n.tr(this, "Otomatis") else I18n.tr(this, opsi.label)
+
     private fun addMenuItem(parent: LinearLayout, label: String, onClick: () -> Unit) {
         val tv = TextView(this).apply {
             text = I18n.tr(this@TranslateService, label)
-            textSize = 16f
+            textSize = 15f
             setTextColor(Color.parseColor("#111111"))
-            setPadding(dp(18), dp(12), dp(18), dp(12))
+            setPadding(dp(12), dp(9), dp(12), dp(9))
             setOnClickListener { onClick() }
         }
         parent.addView(tv)
