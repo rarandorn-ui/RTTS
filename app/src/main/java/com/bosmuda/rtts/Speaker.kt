@@ -84,16 +84,16 @@ object Speaker {
     }
 
     /**
-     * Suara yang tersedia untuk bahasa [code], suara lokal dulu lalu yang perlu internet.
-     * Kosong kalau mesin suara belum siap atau HP belum punya suara untuk bahasa itu.
+     * Suara lokal (tanpa internet) untuk bahasa [code]. Suara yang perlu internet tidak ditampilkan.
+     * Kosong kalau mesin suara belum siap atau HP belum punya suara lokal untuk bahasa itu.
      */
     fun daftarSuara(code: String): List<Voice> {
         val engine = tts ?: return emptyList()
         if (!ready) return emptyList()
         val bahasa = localeOf(code).language
         return engine.voices.orEmpty()
-            .filter { it.locale.language == bahasa }
-            .sortedWith(compareBy<Voice>({ it.isNetworkConnectionRequired }, { it.name }))
+            .filter { it.locale.language == bahasa && !it.isNetworkConnectionRequired }
+            .sortedBy { it.name }
     }
 
     /** Nama mesin suara HP yang sedang dipakai, misalnya "Google". Dipakai sebagai nama di kotak Suara. */

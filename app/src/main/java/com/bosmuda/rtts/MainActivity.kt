@@ -627,7 +627,7 @@ class MainActivity : AppCompatActivity() {
         if (aktif == null) {
             teksAktif.addView(teksSuara(if (Speaker.ready) "Belum ada suara" else "Mesin suara sedang disiapkan", 14f, "#111111", false))
             if (Speaker.ready) {
-                teksAktif.addView(teksSuara("Pasang suara bahasa ini lewat pengaturan Text-to-speech HP", 11f, "#666666", false))
+                teksAktif.addView(teksSuara("Pasang suara lokal bahasa ini lewat pengaturan Text-to-speech HP", 11f, "#666666", false))
             }
         } else {
             teksAktif.addView(teksSuara(labelSuara(mesin, daftar.indexOf(aktif) + 1), 14f, "#111111", false))
@@ -638,7 +638,6 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        if (aktif != null) kanan.addView(chipSuara(aktif))
         kanan.addView(teksSuara(if (suaraTerbuka) "▴" else "▾", 14f, "#666666", false).apply {
             setPadding(dp(8), 0, 0, 0)
         })
@@ -688,7 +687,6 @@ class MainActivity : AppCompatActivity() {
         teks.addView(teksSuara(labelSuara(mesin, nomor), 14f, if (dipilih) "#D32F2F" else "#111111", dipilih))
         teks.addView(teksSuara(keteranganSuara(v), 11f, "#666666", false))
         baris.addView(teks)
-        baris.addView(chipSuara(v))
         if (dipilih) {
             baris.addView(teksSuara("✓", 16f, "#D32F2F", true).apply { setPadding(dp(8), 0, 0, 0) })
         }
@@ -727,20 +725,6 @@ class MainActivity : AppCompatActivity() {
 
     /** Kode asli suara dari HP, ditampilkan kecil di bawah nama supaya suara yang mirip bisa dibedakan. */
     private fun keteranganSuara(v: Voice): String = "Kode asli: ${v.name}"
-
-    /** Chip di kanan: Lokal (tanpa internet) atau Internet (perlu internet). */
-    private fun chipSuara(v: Voice): TextView {
-        val perluInternet = v.isNetworkConnectionRequired
-        return teksSuara(
-            if (perluInternet) "Internet" else "Lokal", 11f,
-            if (perluInternet) "#8A5A00" else "#555555", false
-        ).apply {
-            background = kotak(Color.parseColor(if (perluInternet) "#FFF3D6" else "#EDEDED"), null, 6)
-            setPadding(dp(6), dp(1), dp(6), dp(1))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { marginStart = dp(6) }
-        }
-    }
 
     private fun teksSuara(isi: String, ukuran: Float, warna: String, tebal: Boolean): TextView =
         TextView(this).apply {
