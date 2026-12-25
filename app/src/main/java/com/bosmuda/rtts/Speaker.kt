@@ -96,6 +96,18 @@ object Speaker {
             .sortedWith(compareBy<Voice>({ it.isNetworkConnectionRequired }, { it.name }))
     }
 
+    /** Nama mesin suara HP yang sedang dipakai, misalnya "Google". Dipakai sebagai nama di kotak Suara. */
+    fun namaMesin(context: Context): String {
+        val paket = tts?.defaultEngine ?: return "Mesin suara"
+        if (paket.startsWith("com.google")) return "Google"
+        return try {
+            val info = context.packageManager.getApplicationInfo(paket, 0)
+            context.packageManager.getApplicationLabel(info).toString()
+        } catch (e: Exception) {
+            "Mesin suara"
+        }
+    }
+
     /** Suara yang dipakai untuk bahasa [code]: pilihan pengguna kalau masih tersedia, selain itu suara pertama di daftar. */
     fun suaraAktif(code: String): Voice? {
         val daftar = daftarSuara(code)
