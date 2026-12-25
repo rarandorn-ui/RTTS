@@ -102,6 +102,7 @@ object I18n {
         "Salin semua" to "Copy all",
         "Salin terjemahan" to "Copy translation",
         "Salin asli" to "Copy original",
+        "dipakai saklar" to "selected",
         "Salin pilihan" to "Copy selected",
         "Pilih teks yang mau dibacakan" to "Choose the text to read aloud",
         "Bacakan semua" to "Read all",

@@ -1117,8 +1117,10 @@ class LensActivity : ComponentActivity() {
         val telepon = if (link == null) cariTelepon(kena.asli) else null
         val email = if (link == null && telepon == null) cariEmail(kena.asli) else null
 
-        var pesan = I18n.tr(this, "Asli") + ":\n" + kena.asli + "\n\n" +
-            I18n.tr(this, "Terjemahan") + ":\n" + kena.tampil
+        // Teks yang dipakai saklar diberi tanda, supaya jelas mana yang akan disalin atau dibacakan
+        val tandaDipakai = " (" + I18n.tr(this, "dipakai saklar") + ")"
+        var pesan = I18n.tr(this, "Asli") + (if (tampilAsli) tandaDipakai else "") + ":\n" + kena.asli + "\n\n" +
+            I18n.tr(this, "Terjemahan") + (if (tampilAsli) "" else tandaDipakai) + ":\n" + kena.tampil
         if (link != null) pesan += "\n\n" + I18n.tr(this, "Link") + ": " + link
         if (telepon != null) pesan += "\n\n" + I18n.tr(this, "Telepon") + ": " + telepon
         if (email != null) pesan += "\n\n" + I18n.tr(this, "Email") + ": " + email
@@ -1141,8 +1143,11 @@ class LensActivity : ComponentActivity() {
                 kotak.setNeutralButton(I18n.tr(this, "Salin email")) { _, _ -> salin(email) }
             }
             else -> {
-                kotak.setPositiveButton(I18n.tr(this, "Salin")) { _, _ -> salin(kena.tampil) }
-                kotak.setNeutralButton(I18n.tr(this, "Bacakan")) { _, _ -> bacakan(kena.tampil, tujuan) }
+                // Tombol Salin dan Bacakan mengikuti saklar: terjemahan atau asli
+                val teksDipakai = if (tampilAsli) kena.asli else kena.tampil
+                val bahasaDipakai = if (tampilAsli) (if (asal == "auto") tujuan else asal) else tujuan
+                kotak.setPositiveButton(I18n.tr(this, if (tampilAsli) "Salin asli" else "Salin terjemahan")) { _, _ -> salin(teksDipakai) }
+                kotak.setNeutralButton(I18n.tr(this, "Bacakan")) { _, _ -> bacakan(teksDipakai, bahasaDipakai) }
             }
         }
         kotak.show()
