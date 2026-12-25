@@ -100,6 +100,8 @@ object I18n {
         "Tidak ada teks di layar" to "No text on screen",
         "Pilih baris yang mau disalin" to "Choose the lines to copy",
         "Salin semua" to "Copy all",
+        "Salin terjemahan" to "Copy translation",
+        "Salin asli" to "Copy original",
         "Salin pilihan" to "Copy selected",
         "Pilih teks yang mau dibacakan" to "Choose the text to read aloud",
         "Bacakan semua" to "Read all",

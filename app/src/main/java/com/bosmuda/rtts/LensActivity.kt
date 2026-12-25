@@ -109,6 +109,17 @@ class LensActivity : ComponentActivity() {
     private lateinit var btnJeda: Button
     private lateinit var btnSalinSemua: Button
     private lateinit var btnTanya: Button
+    private lateinit var btnSalinAsli: Button
+    private lateinit var tvSaklarTerjemahan: TextView
+    private lateinit var tvSaklarAsli: TextView
+    // Teks yang tampil di gambar: terjemahan (default) atau asli
+    private var tampilAsli = false
+    // Data terakhir untuk menggambar kotak, supaya bisa digambar ulang saat saklar diubah
+    private var terakhirDeteksi: List<Deteksi> = emptyList()
+    private var terakhirTerjemahan: List<String> = emptyList()
+    private var terakhirWarna: List<Pair<Int, Int>> = emptyList()
+    private var terakhirIw = 0
+    private var terakhirIh = 0
     private lateinit var btnPilih: Button
     private lateinit var overlay: OverlayView
 
@@ -201,6 +212,10 @@ class LensActivity : ComponentActivity() {
         btnJeda = findViewById(R.id.btnJedaLens)
         btnSalinSemua = findViewById(R.id.btnSalinSemuaLens)
         btnTanya = findViewById(R.id.btnTanyaLens)
+        btnSalinAsli = findViewById(R.id.btnSalinAsliLens)
+        tvSaklarTerjemahan = findViewById(R.id.tvSaklarTerjemahan)
+        tvSaklarAsli = findViewById(R.id.tvSaklarAsli)
+        perbaruiSaklar()
         // Tombol Tanya AI hanya ada kalau Fitur AI dinyalakan di Pengaturan (dicek lagi tiap onResume)
         segarkanTombolAi()
         btnPilih = findViewById(R.id.btnPilihLens)
@@ -255,6 +270,9 @@ class LensActivity : ComponentActivity() {
         btnJeda.setOnClickListener { togelJeda() }
         btnSalinSemua.setOnClickListener { salinSemua() }
         btnTanya.setOnClickListener { tanyaSemua() }
+        btnSalinAsli.setOnClickListener { salinAsli() }
+        tvSaklarTerjemahan.setOnClickListener { pilihTampilan(false) }
+        tvSaklarAsli.setOnClickListener { pilihTampilan(true) }
         btnPilih.setOnClickListener { pilihGambar.launch("image/*") }
 
         if (mode == MODE_GAMBAR) {
@@ -909,6 +927,12 @@ class LensActivity : ComponentActivity() {
         val vw = overlay.width.toFloat()
         val vh = overlay.height.toFloat()
         if (vw <= 0f || vh <= 0f) return
+        // Disimpan supaya kotak bisa digambar ulang saat saklar Terjemahan atau Asli diubah
+        terakhirDeteksi = deteksi
+        terakhirTerjemahan = terjemahan
+        terakhirWarna = warna
+        terakhirIw = iw
+        terakhirIh = ih
         val loc = IntArray(2)
         overlay.getLocationOnScreen(loc)
 
@@ -933,13 +957,14 @@ class LensActivity : ComponentActivity() {
             // Kotak yang teksnya tidak berubah tidak digambar (tanpa garis biru), tetapi tetap dicatat di hasil supaya bisa diketuk
             if (!tidakBerubah) {
                 val (bg, fg) = if (linkSaja) Pair(WARNA_LINK_BG, WARNA_LINK_FG) else warna[i]
-                items.add(OverlayView.Item(layar, tampil, bg, fg))
+                items.add(OverlayView.Item(layar, if (tampilAsli) d.teks else tampil, bg, fg))
             }
             hasil.add(Terjemahan(d.teks, if (tidakBerubah) d.teks else tampil, lokal, link))
         }
         hasilTerjemahan = hasil
         overlay.setItems(items)
         btnSalinSemua.isEnabled = hasil.isNotEmpty()
+        btnSalinAsli.isEnabled = hasil.isNotEmpty()
         btnTanya.isEnabled = hasil.isNotEmpty()
         tampilStatus(
             when {
@@ -1143,6 +1168,33 @@ class LensActivity : ComponentActivity() {
         salin(hasilTerjemahan.joinToString("\n") { it.tampil })
     }
 
+    /** Menyalin teks asli dari semua kotak, satu baris per kotak. */
+    private fun salinAsli() {
+        if (hasilTerjemahan.isEmpty()) return
+        salin(hasilTerjemahan.joinToString("\n") { it.asli })
+    }
+
+    /** Mengganti teks yang tampil di gambar antara terjemahan dan asli, lalu menggambar ulang kotaknya. */
+    private fun pilihTampilan(asli: Boolean) {
+        tampilAsli = asli
+        perbaruiSaklar()
+        if (terakhirDeteksi.isNotEmpty()) {
+            tampilkanTerjemahan(terakhirDeteksi, terakhirTerjemahan, terakhirWarna, terakhirIw, terakhirIh)
+        }
+    }
+
+    /** Menyorot pilihan yang sedang aktif di saklar Terjemahan dan Asli. */
+    private fun perbaruiSaklar() {
+        if (!::tvSaklarAsli.isInitialized) return
+        val aktifTerjemahan = !tampilAsli
+        tvSaklarTerjemahan.setBackgroundColor(if (aktifTerjemahan) Color.parseColor("#E0E0E0") else Color.TRANSPARENT)
+        tvSaklarTerjemahan.setTextColor(Color.parseColor(if (aktifTerjemahan) "#111111" else "#BBBBBB"))
+        tvSaklarTerjemahan.setTypeface(null, if (aktifTerjemahan) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        tvSaklarAsli.setBackgroundColor(if (tampilAsli) Color.parseColor("#E0E0E0") else Color.TRANSPARENT)
+        tvSaklarAsli.setTextColor(Color.parseColor(if (tampilAsli) "#111111" else "#BBBBBB"))
+        tvSaklarAsli.setTypeface(null, if (tampilAsli) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+    }
+
     private fun bacakan(teks: String, kode: String) {
         val masalah = Speaker.speak(teks, kode)
         if (masalah != null) toast(masalah)
@@ -1151,9 +1203,11 @@ class LensActivity : ComponentActivity() {
     private fun bersihkanHasil() {
         hasilTerjemahan = emptyList()
         elemenTerakhir = emptyList()
+        terakhirDeteksi = emptyList()
         hapusPilihan()
         overlay.setItems(emptyList())
         btnSalinSemua.isEnabled = false
+        btnSalinAsli.isEnabled = false
         btnTanya.isEnabled = false
     }
 

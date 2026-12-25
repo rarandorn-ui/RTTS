@@ -59,40 +59,92 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="#B3000000"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:padding="6dp">
 
-        <Button
-            android:id="@+id/btnJedaLens"
-            android:layout_width="0dp"
+        <!-- Saklar: pilih teks yang tampil di gambar, terjemahan (default) atau asli -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Jeda" />
+            android:background="#2A2A2A"
+            android:orientation="horizontal"
+            android:padding="4dp">
 
-        <Button
-            android:id="@+id/btnSalinSemuaLens"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:enabled="false"
-            android:text="Salin semua" />
+            <TextView
+                android:id="@+id/tvSaklarTerjemahan"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Terjemahan"
+                android:textColor="#111111"
+                android:textSize="14sp" />
 
-        <!-- Hanya tampil kalau Fitur AI dinyalakan di Pengaturan (diatur dari kode) -->
-        <Button
-            android:id="@+id/btnTanyaLens"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:enabled="false"
-            android:visibility="gone"
-            android:text="Tanya AI" />
+            <TextView
+                android:id="@+id/tvSaklarAsli"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Asli"
+                android:textColor="#BBBBBB"
+                android:textSize="14sp" />
+        </LinearLayout>
 
-        <Button
-            android:id="@+id/btnPilihLens"
-            android:layout_width="0dp"
+        <!-- Tombol salin: terjemahan dan asli -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Pilih gambar lain" />
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnSalinSemuaLens"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:enabled="false"
+                android:text="Salin terjemahan" />
+
+            <Button
+                android:id="@+id/btnSalinAsliLens"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:enabled="false"
+                android:text="Salin asli" />
+        </LinearLayout>
+
+        <!-- Aksi lain: jeda (mode kamera), tanya AI, dan pilih gambar lain -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnJedaLens"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Jeda" />
+
+            <!-- Hanya tampil kalau Fitur AI dinyalakan di Pengaturan (diatur dari kode) -->
+            <Button
+                android:id="@+id/btnTanyaLens"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:enabled="false"
+                android:visibility="gone"
+                android:text="Tanya AI" />
+
+            <Button
+                android:id="@+id/btnPilihLens"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Pilih gambar lain" />
+        </LinearLayout>
     </LinearLayout>
 
 </FrameLayout>
