@@ -649,7 +649,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         if (suaraTerbuka && daftar.isNotEmpty()) {
-            // Daftar langsung di bawah kotak. Hanya dibungkus scroll kalau suaranya sangat banyak.
+            // Semua suara ditampilkan langsung di bawah kotak. Yang digulir cukup halaman Pengaturan, bukan daftar di dalamnya.
             val isi = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = kotak(Color.WHITE, "#E0E0E0")
@@ -664,19 +664,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 isi.addView(barisSuara(v, i + 1, v.name == aktif?.name, mesin))
             }
-            if (daftar.size > 6) {
-                val gulir = ScrollView(this).apply { addView(isi) }
-                llPilihSuara.addView(
-                    gulir,
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(264)).apply { topMargin = dp(6) }
-                )
-            } else {
-                llPilihSuara.addView(
-                    isi,
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                        .apply { topMargin = dp(6) }
-                )
-            }
+            llPilihSuara.addView(
+                isi,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = dp(6) }
+            )
         }
     }
 
